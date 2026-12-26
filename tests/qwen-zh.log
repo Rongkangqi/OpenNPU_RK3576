@@ -1,0 +1,17 @@
+6.1.75 aarch64
+RKNPU driver: v0.9.7
+4b920e0cabca80fab284211cb6675e07cee0ffb30294411a5e89a981c506e7c0  a1
+ 47:          0          0          0          0          0          0          0      10553     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:        606          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu
+9747371c2b045308f9915d86cb079a3ec9cb30904544894b77dfee1007ae3db3  qwen.bin
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+STEP 0 pos=12 id=105538 logit=23.033215 input_rows=13 ms=696.23
+STEP 1 pos=13 id=59975 logit=23.718618 input_rows=1 ms=411.17
+STEP 2 pos=14 id=100132 logit=26.547123 input_rows=1 ms=410.95
+STEP 3 pos=15 id=68990 logit=24.250273 input_rows=1 ms=415.00
+STEP 4 pos=16 id=1773 logit=23.188524 input_rows=1 ms=409.72
+STEP 5 pos=17 id=151645 logit=20.983009 input_rows=1 ms=414.50
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=442368 npu_tasks=3630 ms=2757.74
+SUITE_PASS
+ 47:          0          0          0          0          0          0          0      14183     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:        606          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu

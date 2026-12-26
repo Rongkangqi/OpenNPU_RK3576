@@ -1,0 +1,9 @@
+prompt '<|im_start|>user\n中国的首都是哪里？<|im_end|>\n<|im_start|>assistant\n'
+response '中国的首都是北京。<|im_end|>'
+step=0 fp32_id=105538 board_id=105538 abs_logit_diff=0.007031
+step=1 fp32_id=59975 board_id=59975 abs_logit_diff=0.001889
+step=2 fp32_id=100132 board_id=100132 abs_logit_diff=0.004959
+step=3 fp32_id=68990 board_id=68990 abs_logit_diff=0.000807
+step=4 fp32_id=1773 board_id=1773 abs_logit_diff=0.002455
+step=5 fp32_id=151645 board_id=151645 abs_logit_diff=0.004106
+PASS 6 greedy steps vs full causal FP32

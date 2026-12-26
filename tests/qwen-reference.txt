@@ -1,0 +1,11 @@
+prompt '<|im_start|>user\nWhat is the capital of France?<|im_end|>\n<|im_start|>assistant\n'
+response 'The capital of France is Paris.<|im_end|>'
+step=0 fp32_id=785 board_id=785 abs_logit_diff=0.000202
+step=1 fp32_id=6722 board_id=6722 abs_logit_diff=0.002177
+step=2 fp32_id=315 board_id=315 abs_logit_diff=0.001318
+step=3 fp32_id=9625 board_id=9625 abs_logit_diff=0.003164
+step=4 fp32_id=374 board_id=374 abs_logit_diff=0.000450
+step=5 fp32_id=12095 board_id=12095 abs_logit_diff=0.003887
+step=6 fp32_id=13 board_id=13 abs_logit_diff=0.009182
+step=7 fp32_id=151645 board_id=151645 abs_logit_diff=0.001770
+PASS 8 greedy steps vs full causal FP32

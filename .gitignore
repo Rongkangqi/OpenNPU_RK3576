@@ -4,3 +4,9 @@
 __pycache__/
 .zig-cache/
 .venv/
+*.gguf
+*.weights
+*.rgb
+qwen.bin
+tokenizer.json
+dog.jpg

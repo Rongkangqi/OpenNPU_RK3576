@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MIT
+#include "a1.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+static int test(int m,int k,int n,int seed){
+    float *a=malloc(m*k*4),*b=malloc(k*n*4),*c=malloc(m*n*4);
+    if(!a||!b||!c)exit(2);
+    unsigned state=seed;
+    for(int i=0;i<m*k;i++){state=1664525u*state+1013904223u;a[i]=((int)(state>>28)-8)*0.125f;}
+    for(int i=0;i<k*n;i++){state=1664525u*state+1013904223u;b[i]=((int)(state>>28)-8)*0.125f;}
+    int rc=a1_mm(m,k,n,a,b,c);
+    if(rc==0){
+        float err=0;
+        for(int i=0;i<m;i++)for(int j=0;j<n;j++){
+            float ref=0;
+            for(int z=0;z<k;z++)ref+=a[i*k+z]*b[z*n+j];
+            float e=fabsf(ref-c[i*n+j]);
+            if(e>err)err=e;
+        }
+        printf("GEMM %dx%dx%d checked=%d max_abs=%g first=%g %s\n",m,k,n,m*n,err,c[0],err?"FAIL":"PASS");
+        rc=err!=0;
+    }
+    free(a);free(b);free(c);return rc;
+}
+int digits(void),language(void),fir(void);
+int main(int argc,char **argv){
+    if(argc==2 && !strcmp(argv[1],"digits"))return digits();
+    if(argc==2 && !strcmp(argv[1],"lm"))return language();
+    if(argc==2 && !strcmp(argv[1],"fir"))return fir();
+    if(argc==2 && !strcmp(argv[1],"probe"))return a1_probe()!=0;
+    if(argc==2 && !strcmp(argv[1],"smoke"))return test(64,64,64,76)!=0;
+    if(argc==2 && !strcmp(argv[1],"test")){
+        return test(64,64,64,1)||test(1,768,768,2)||test(13,37,19,3)||test(173,768,80,4);
+    }
+    puts("a1 probe | smoke | test | digits | lm | fir");return 2;
+}

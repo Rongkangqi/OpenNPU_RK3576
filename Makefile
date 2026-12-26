@@ -1,0 +1,5 @@
+CC = aarch64-linux-gnu-gcc
+CFLAGS = -std=gnu11 -Wall -Wextra -O2
+bin/a1: src/a1.c src/examples.c src/main.c src/a1.h src/encode.h src/models.h
+	mkdir -p bin
+	$(CC) $(CFLAGS) src/a1.c src/examples.c src/main.c -o $@ -lm

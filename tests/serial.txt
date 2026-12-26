@@ -1,0 +1,32 @@
+A1_BEGIN
+Rockchip RK3576 DshanPi A1 Board
+6.1.75 aarch64
+RKNPU driver: v0.9.7
+c1e92b8fa1af033c924135fdd761b1726c7d6c3455e96339065bd5b31e68d18d  a1
+ 47:          0          0          0          0          0          0          0        105     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:          0          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu
+RK3576 card1 driver=907 hw=0x46495247 iommu=1
+GEM create/map/readback PASS (no submit)
+M=64 K=64 N=64 tasks=1 irq=0x100 hw_ns=30916
+GEMM 64x64x64 checked=4096 max_abs=0 first=-5.98438 PASS
+M=64 K=64 N=64 tasks=1 irq=0x200 hw_ns=35750
+GEMM 64x64x64 checked=4096 max_abs=0 first=-1.39062 PASS
+M=1 K=768 N=768 tasks=1 irq=0x100 hw_ns=322292
+GEMM 1x768x768 checked=768 max_abs=0 first=-20.2812 PASS
+M=13 K=64 N=64 tasks=1 irq=0x200 hw_ns=18084
+GEMM 13x37x19 checked=247 max_abs=0 first=-3.09375 PASS
+M=170 K=768 N=80 tasks=1 irq=0x100 hw_ns=298958
+M=3 K=768 N=80 tasks=1 irq=0x200 hw_ns=45208
+GEMM 173x768x80 checked=13840 max_abs=0 first=-6.125 PASS
+CNN synthetic 7-segment digits: 100/100 PASS
+prompt [npu] -> computes a matrix product .
+prompt [cpu] -> checks the result .
+prompt [camera] -> sees a bright digit .
+prompt [filter] -> removes the noise .
+Tiny causal LM training sequences: 4/4 PASS
+FIR 2 filters x 256 samples: max_abs=0 PASS
+SUITE_PASS
+smoke_repeats=100
+ 47:          0          0          0          0          0          0          0        304     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:          0          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu
+A1_END

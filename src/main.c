@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "a1.h"
+#include "quant.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,6 +27,8 @@ static int test(int m,int k,int n,int seed){
 }
 int digits(void),language(void),fir(void);
 int main(int argc,char **argv){
+    if(argc==2 && !strcmp(argv[1],"int4"))return quant_demo(4);
+    if(argc==2 && !strcmp(argv[1],"int8"))return quant_demo(8);
     if(argc==2 && !strcmp(argv[1],"digits"))return digits();
     if(argc==2 && !strcmp(argv[1],"lm"))return language();
     if(argc==2 && !strcmp(argv[1],"fir"))return fir();
@@ -34,5 +37,5 @@ int main(int argc,char **argv){
     if(argc==2 && !strcmp(argv[1],"test")){
         return test(64,64,64,1)||test(1,768,768,2)||test(13,37,19,3)||test(173,768,80,4);
     }
-    puts("a1 probe | smoke | test | digits | lm | fir");return 2;
+    puts("a1 probe | smoke | test | digits | lm | fir | int8 | int4");return 2;
 }

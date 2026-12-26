@@ -1,0 +1,44 @@
+6.1.75 aarch64
+RKNPU driver: v0.9.7
+4316432cafebcef959af08e35bc27895a92cf9b4d23adf2bd6dd8aa35208672d  a1
+ 47:          0          0          0          0          0          0          0        425     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:          0          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu
+RK3576 card1 driver=907 hw=0x46495247 iommu=1
+GEM create/map/readback PASS (no submit)
+core=0 words=143 enable=0x1d tasks=1 irq=0x100 hw_ns=19333
+core=0 words=143 enable=0x1d tasks=1 irq=0x200 hw_ns=16416
+core=0 words=143 enable=0x1d tasks=1 irq=0x100 hw_ns=172500
+core=0 words=143 enable=0x1d tasks=1 irq=0x200 hw_ns=12542
+core=0 words=143 enable=0x1d tasks=1 irq=0x100 hw_ns=15167
+core=0 words=143 enable=0x1d tasks=1 irq=0x200 hw_ns=12834
+core=0 words=143 enable=0x1d tasks=1 irq=0x100 hw_ns=12250
+W8A8 1x64x64 bytes=4096 errors=0 PASS
+W8A8 1x128x96 bytes=12288 errors=0 PASS
+W8A8 1x768x768 bytes=589824 errors=0 PASS
+W8 scaled 4x95x37 max_vs_quant_cpu=1.8698932e-07 rel_L2_vs_float=0.00482182 PASS
+core=0 words=127 enable=0xd tasks=1 irq=0x200 hw_ns=15750
+core=0 words=127 enable=0xd tasks=1 irq=0x100 hw_ns=15166
+core=0 words=127 enable=0xd tasks=1 irq=0x200 hw_ns=100042
+core=0 words=127 enable=0xd tasks=1 irq=0x100 hw_ns=14875
+core=0 words=127 enable=0xd tasks=1 irq=0x200 hw_ns=12834
+core=0 words=127 enable=0xd tasks=1 irq=0x100 hw_ns=13417
+core=0 words=127 enable=0xd tasks=1 irq=0x200 hw_ns=12541
+W4A16 1x64x64 bytes=2048 errors=0 PASS
+W4A16 1x128x96 bytes=6144 errors=0 PASS
+W4A16 1x768x768 bytes=294912 errors=0 PASS
+W4 scaled 4x95x37 max_vs_quant_cpu=1.7953937e-07 rel_L2_vs_float=0.0761839 PASS
+GEMM 64x64x64 checked=4096 max_abs=0 first=-1.39062 PASS
+GEMM 1x768x768 checked=768 max_abs=0 first=-20.2812 PASS
+GEMM 13x37x19 checked=247 max_abs=0 first=-3.09375 PASS
+GEMM 173x768x80 checked=13840 max_abs=0 first=-6.125 PASS
+CNN synthetic 7-segment digits: 100/100 PASS
+prompt [npu] -> computes a matrix product .
+prompt [cpu] -> checks the result .
+prompt [camera] -> sees a bright digit .
+prompt [filter] -> removes the noise .
+Tiny causal LM training sequences: 4/4 PASS
+FIR 2 filters x 256 samples: max_abs=0 PASS
+cycles=10
+SUITE_PASS
+ 47:          0          0          0          0          0          0          0        687     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:          0          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu

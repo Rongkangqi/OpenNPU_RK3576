@@ -24,7 +24,7 @@ int main(void) {
 保存到仓库根目录的 `demo.c`。编译前确保 bin 目录存在。命令会替换 bin/a1，之后可用 build.ps1 重建完整实验程序。
 
 ```sh
-zig cc -target aarch64-linux-gnu.2.28 -O2 -s -Isrc demo.c src/a1.c -lm -o bin/a1
+zig cc -target aarch64-linux-gnu.2.28 -O2 -s -Isrc demo.c src/a1.c src/bsp.c -lm -o bin/a1
 ```
 
 期望输出为 `4 5 / 10 11`。接口接收三个互不重叠的行主序 float 数组。M、K、N 均限制在 1 至 2048，限制内的所有组合尚未逐一测试。请用有限且转换到 FP16 后不会溢出的输入。失败时返回 -1，丢弃本次输出。

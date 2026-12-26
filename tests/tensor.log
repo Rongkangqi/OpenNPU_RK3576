@@ -1,0 +1,27 @@
+6.1.75 aarch64
+RKNPU driver: v0.9.7
+d3d286619514c6cf705d5aae1d66f823c1927069c207fc9b5640696dad9fb017  a1
+ 47:          0          0          0          0          0          0          0        687     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:          0          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu
+M=2 K=32 N=64 tasks=1 irq=0x100 hw_ns=14875
+core=0 words=143 enable=0x1d tasks=1 irq=0x200 hw_ns=13708
+core=0 words=143 enable=0x1d tasks=1 irq=0x100 hw_ns=14292
+core=0 words=127 enable=0xd tasks=1 irq=0x200 hw_ns=10500
+core=0 words=127 enable=0xd tasks=1 irq=0x100 hw_ns=12542
+backend=CPU 2x3 @ transpose(2x3) max_abs=0 PASS
+backend=FP16 2x3 @ transpose(2x3) max_abs=0 PASS
+backend=W8A8 2x3 @ transpose(2x3) max_abs=0.00787401 PASS
+backend=W4A16 2x3 @ transpose(2x3) max_abs=0 PASS
+views, copy, reshape, broadcast, unary, shape and alias guards PASS
+W8A8 1x64x64 bytes=4096 errors=0 PASS
+W8A8 1x128x96 bytes=12288 errors=0 PASS
+W8A8 1x768x768 bytes=589824 errors=0 PASS
+W8 scaled 4x95x37 max_vs_quant_cpu=1.8698932e-07 rel_L2_vs_float=0.00482182 PASS
+W4A16 1x64x64 bytes=2048 errors=0 PASS
+W4A16 1x128x96 bytes=6144 errors=0 PASS
+W4A16 1x768x768 bytes=294912 errors=0 PASS
+W4 scaled 4x95x37 max_vs_quant_cpu=1.7953937e-07 rel_L2_vs_float=0.0761839 PASS
+GEMM 64x64x64 checked=4096 max_abs=0 first=-5.98438 PASS
+SUITE_PASS
+ 47:          0          0          0          0          0          0          0        707     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:          0          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu

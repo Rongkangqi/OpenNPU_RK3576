@@ -22,21 +22,36 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-s", "--serial", help="adb device ID if several are connected")
     parser.add_argument("--models", type=Path, help="also copy the five prepared model and input files")
+    parser.add_argument("--open", action="store_true", help="deploy the independent kernel driver and clients")
     args = parser.parse_args()
     adb = ["adb"] + (["-s", args.serial] if args.serial else [])
 
     def shell(command):
         return subprocess.check_output(adb+["shell", command], encoding="ascii").strip()
 
-    files = [root/"bin"/name for name in ("a1", "liba1.so", "compute", "inspect")]
-    files.append(root/"tests/run.sh")
+    if args.open:
+        programs = ["a1-open", "compute-open", "open-abi"]
+        extra = ["liba1-open.so", "opennpu_rk3576.ko"]
+        script = "open-run.sh"
+        dt = "/sys/bus/platform/devices/27700000.npu"
+    else:
+        programs = ["a1", "compute", "inspect"]
+        extra = ["liba1.so"]
+        script = "run.sh"
+        dt = "/sys/class/drm/card1/device"
+    files = [root/"bin"/name for name in programs+extra] + [root/"tests"/script]
     if args.models:
         files += [args.models/name for name in ("yolo.weights", "dog.rgb", "qwen.bin", "zh.txt", "prompt.txt")]
     for f in files:
         if not f.is_file():
             parser.error(f"missing {f.name}")
-    if shell("cat /sys/class/drm/card1/device/of_node/compatible") != "rockchip,rk3576-rknpu\x00":
-        raise SystemExit("expected RK3576 RKNPU on card1")
+    if shell("cat "+dt+"/of_node/compatible") != "rockchip,rk3576-rknpu\x00":
+        raise SystemExit("expected an RK3576 NPU device")
+    if args.open:
+        if shell("uname -r") != "6.1.75":
+            raise SystemExit("this recipe targets Linux 6.1.75")
+        if shell(f"if test -L {dt}/driver || test -L {dt}/iommu_group || test -d /sys/bus/platform/drivers/RKNPU; then echo busy; fi"):
+            raise SystemExit("use a fresh boot with RKNPU disabled; do not unbind the stock driver")
     folder = shell("mktemp -d /tmp/a1adb.XXXXXX")
     if not re.fullmatch(r"/tmp/a1adb\.[A-Za-z0-9]{6}", folder):
         raise SystemExit("failed to create a fresh upload directory")
@@ -48,9 +63,12 @@ def main():
         if sha(f)+"  "+f.name not in sums:
             raise SystemExit("checksum mismatch for "+f.name)
         print("SHA256 OK", f.name)
-    shell("cd "+folder+" && chmod 700 a1 compute inspect")
+    shell("cd "+folder+" && chmod 700 "+" ".join(programs))
     print("cd "+folder)
-    print("sh run.sh"+(" --models" if args.models else ""))
+    if args.open:
+        print("insmod ./opennpu_rk3576.ko")
+        print("./a1-open probe")
+    print("sh "+script+(" --models" if args.models else ""))
 
 
 if __name__ == "__main__":

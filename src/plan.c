@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: MIT
 #include "plan.h"
-#include "bsp.h"
-#include "encode.h"
+#include "transport.h"
 #include <pthread.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 
-enum {TASK,CMD,X,W,Y,COUNT};
+enum {COUNT=Y+1};
 struct A1Plan {
     unsigned rows,k,n,K,N,core,m;
     int fd,busy,result;
@@ -50,29 +49,6 @@ A1Plan *a1_plan_new(unsigned rows,unsigned k,unsigned n,const float *weights,uns
 fail:
     a1_plan_free(p);return NULL;
 }
-// Core 1 gets a disjoint window. This does not change the core-0 122-word template.
-static unsigned configure(A1Plan *p,unsigned rows){
-    struct bo *b=p->b;
-    u64 raw[RK3576_MM_FP16_OPS],*out=b[CMD].ptr;
-    emit(raw,rows,p->K,p->N,b[X].desc.dma,b[W].desc.dma,b[Y].desc.dma);
-    if(!p->core){memcpy(out,raw,sizeof raw);return RK3576_MM_FP16_OPS;}
-    unsigned q=0;
-    for(unsigned i=0;i<RK3576_MM_FP16_OPS;i++){
-        u32 r=(uint16_t)raw[i],v=raw[i]>>16;
-        switch(r){
-        case 0x1018:v=0x4000040b;break;
-        case 0x1038:v=0x10e;break;
-        case 0x103c:v|=0x1c00;break;
-        case 0x1040:v=0x2c001c00;break;
-        }
-        out[q++]=(raw[i]&0xffff00000000ffffULL)|((u64)v<<16);
-        if(r==0x118c)for(u32 off=0x2810;off<=0x2820;off+=4){
-            u32 value=off==0x2818?0x1c000000:off==0x2820?0x38:0;
-            out[q++]=(0x0401ULL<<48)|((u64)value<<16)|off;
-        }
-    }
-    return q;
-}
 static int execute(A1Plan *p,unsigned m,const float *x,float *y){
     __fp16 *a=p->b[X].ptr;
     for(unsigned i=0;i<m;i++)for(unsigned j=0;j<p->k;j++){
@@ -81,9 +57,16 @@ static int execute(A1Plan *p,unsigned m,const float *x,float *y){
     }
     float *c=p->b[Y].ptr;
     memset(c,0xff,m*p->N*4);
-    unsigned words=configure(p,m);
     pthread_mutex_lock(lane+p->core);
+#ifdef A1_OPEN
+    int rc=a1_open_run(p->fd,p->b,(struct onpu_run){
+        .op=ONPU_FP16,.core=p->core,.m=m,.k=p->K,.n=p->N});
+#else
+    struct bo *b=p->b;
+    unsigned words=fp16_program(b[CMD].ptr,m,p->K,p->N,b[X].desc.dma,
+                                b[W].desc.dma,b[Y].desc.dma,p->core);
     int rc=a1_submit(p->fd,p->b+TASK,p->b+CMD,words,0xd,0x300,p->core);
+#endif
     pthread_mutex_unlock(lane+p->core);
     if(rc)return rc;
     for(unsigned i=0;i<m;i++)for(unsigned j=0;j<p->n;j++){

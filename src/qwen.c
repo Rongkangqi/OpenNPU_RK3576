@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Fixed Qwen2.5 0.5B Instruct, FP16 weights packed by tools/qwen.py.
 // Single CLI stream. All dense projections, including the LM head, run on core 0.
-#include "bsp.h"
-#include "encode.h"
+#include "transport.h"
 #include <fcntl.h>
 #include <math.h>
 #include <stdio.h>
@@ -14,7 +13,7 @@
 #include <unistd.h>
 
 enum { D=896, KV=128, H=4864, V=151936, L=24, CTX=128, TILE=1024 };
-enum { TASK, CMD, X, W, Y, NB };
+enum { NB=Y+1 };
 static struct bo bo[NB];
 static int fd;
 static unsigned tasks;
@@ -52,8 +51,13 @@ static int dense(int m,int k,int n,const float *a,float *out){
             size_t bytes=2*depth*cols;
             memcpy(bo[W].ptr,take(bytes),bytes);
             memset(res,0xff,m*cols*4);
+#ifdef A1_OPEN
+            if(a1_open_run(fd,bo,(struct onpu_run){
+                .op=ONPU_FP16,.m=m,.k=depth,.n=cols}))return -1;
+#else
             emit(bo[CMD].ptr,m,depth,cols,bo[X].desc.dma,bo[W].desc.dma,bo[Y].desc.dma);
             if(a1_submit(fd,bo+TASK,bo+CMD,RK3576_MM_FP16_OPS,0xd,0x300,0))return -1;
+#endif
             tasks++;
             for(int row=0;row<m;row++)for(int u=0;u<cols;u++){
                 float v=res[row*cols+u];

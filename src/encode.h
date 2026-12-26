@@ -2,7 +2,11 @@
 // Adapted from gregordinary/rocket-userspace, src/npu_regcmd_rk3576.c
 // Copyright (c) 2026 The rocket-userspace authors. See licenses/rocket-userspace.txt.
 // RK3576 only. One FP16 x FP16 -> FP32 task. Counts include four trailer words.
+#ifdef __KERNEL__
+#include <linux/types.h>
+#else
 #include <stdint.h>
+#endif
 enum {
     TARGET_CNA=0x0201, TARGET_CORE=0x0801, TARGET_DPU=0x1001, TARGET_PC=0x0101,
     TARGET_NONE=0, TARGET_PRE_ENABLE=0x0041, TARGET_ENABLE=0x0081,

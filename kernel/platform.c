@@ -1,0 +1,390 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Standalone two-core RK3576 NPU platform driver for the DshanPi A1.
+// No DRM, vendor NPU symbols, runtime library or userspace register commands.
+#include <linux/capability.h>
+#include <linux/delay.h>
+#include <linux/dma-mapping.h>
+#include <linux/fs.h>
+#include <linux/io.h>
+#include <linux/iommu.h>
+#include <linux/module.h>
+#include <linux/of_platform.h>
+#include <linux/platform_device.h>
+#include <linux/pm_domain.h>
+#include <linux/pm_runtime.h>
+#include <linux/regulator/consumer.h>
+#include <linux/slab.h>
+#include <linux/uaccess.h>
+#include "internal.h"
+
+static void destroy(struct kref *refs)
+{
+    struct onpu *n = container_of(refs, struct onpu, refs);
+
+    kfree(n);
+}
+
+static int onpu_open(struct inode *inode, struct file *file)
+{
+    struct miscdevice *misc = file->private_data;
+    struct onpu *n = container_of(misc, struct onpu, misc);
+
+    if (!capable(CAP_SYS_RAWIO))
+        return -EPERM;
+    /* The misc core excludes misc_deregister during this callback. */
+    kref_get(&n->refs);
+    file->private_data = n;
+    return nonseekable_open(inode, file);
+}
+
+static int onpu_close(struct inode *inode, struct file *file)
+{
+    struct onpu *n = file->private_data;
+
+    kref_put(&n->refs, destroy);
+    return 0;
+}
+
+static long onpu_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+{
+    struct onpu *n = file->private_data;
+    void __user *p = (void __user *)arg;
+    struct onpu_info info = { .abi = ONPU_ABI, .cores = ONPU_CORES };
+    struct onpu_run run;
+    int rc = 0, i;
+
+    if (!capable(CAP_SYS_RAWIO))
+        return -EPERM;
+    if (cmd != ONPU_INFO && cmd != ONPU_RUN)
+        return -ENOTTY;
+    if (cmd == ONPU_RUN && copy_from_user(&run, p, sizeof(run)))
+        return -EFAULT;
+    if (mutex_lock_interruptible(&n->lock))
+        return -ERESTARTSYS;
+    if (!n->online) {
+        rc = -ENODEV;
+    } else if (cmd == ONPU_RUN) {
+        rc = onpu_run_job(n, &run);
+    } else {
+        for (i = 0; i < ONPU_CORES; i++) {
+            info.hw[i] = n->cores[i].version;
+            info.completed[i] = n->cores[i].completed;
+        }
+        info.poisoned = n->poisoned;
+    }
+    mutex_unlock(&n->lock);
+    if (rc)
+        return rc;
+    if (cmd == ONPU_RUN)
+        return copy_to_user(p, &run, sizeof(run)) ? -EFAULT : 0;
+    return copy_to_user(p, &info, sizeof(info)) ? -EFAULT : 0;
+}
+
+static const struct file_operations onpu_fops = {
+    .owner = THIS_MODULE,
+    .open = onpu_open,
+    .release = onpu_close,
+    .unlocked_ioctl = onpu_ioctl,
+    .llseek = no_llseek,
+};
+
+static void detach_domains(struct onpu *n)
+{
+    int i;
+
+    for (i = ONPU_CORES - 1; i >= 0; i--)
+        if (n->pd[i])
+            dev_pm_domain_detach(n->pd[i], true);
+}
+
+/* Keep the supplier awake until the consumer has suspended. The MMU shares
+ * NPU power domains and must finish its own MMIO before their clocks stop.
+ */
+static void power_down(struct onpu *n)
+{
+    int i;
+
+    pm_runtime_put_sync_suspend(n->dev);
+    pm_runtime_put_sync_suspend(&n->mmu->dev);
+    pm_runtime_barrier(&n->mmu->dev);
+    for (i = ONPU_CORES - 1; i >= 0; i--)
+        pm_runtime_put_sync_suspend(n->pd[i]);
+    clk_bulk_disable_unprepare(n->nclks, n->clks);
+    regulator_disable(n->supply);
+    pm_runtime_disable(n->dev);
+    detach_domains(n);
+}
+
+static int power_up(struct onpu *n)
+{
+    const char * const names[] = { "npu0", "npu1" };
+    int i, rc;
+
+    for (i = 0; i < ONPU_CORES; i++) {
+        struct device *pd = dev_pm_domain_attach_by_name(n->dev, names[i]);
+
+        if (IS_ERR_OR_NULL(pd)) {
+            rc = pd ? PTR_ERR(pd) : -ENODEV;
+            goto detach;
+        }
+        n->pd[i] = pd;
+    }
+    pm_runtime_enable(n->dev);
+    rc = regulator_enable(n->supply);
+    if (rc)
+        goto disable_pm;
+    rc = clk_bulk_prepare_enable(n->nclks, n->clks);
+    if (rc)
+        goto regulator_off;
+    for (i = 0; i < ONPU_CORES; i++) {
+        rc = pm_runtime_resume_and_get(n->pd[i]);
+        if (rc < 0)
+            goto pd_off;
+    }
+    rc = reset_control_deassert(n->reset);
+    if (rc)
+        goto pd_off;
+    rc = pm_runtime_resume_and_get(&n->mmu->dev);
+    if (rc < 0)
+        goto pd_off;
+    rc = pm_runtime_resume_and_get(n->dev);
+    if (rc >= 0)
+        return 0;
+    pm_runtime_put_sync_suspend(&n->mmu->dev);
+pd_off:
+    while (i--)
+        pm_runtime_put_sync_suspend(n->pd[i]);
+    clk_bulk_disable_unprepare(n->nclks, n->clks);
+regulator_off:
+    regulator_disable(n->supply);
+disable_pm:
+    pm_runtime_disable(n->dev);
+detach:
+    detach_domains(n);
+    return rc;
+}
+
+/* The 0x8000-byte DT ranges contain MMU regions at +0x2000 and +0x2100.
+ * Reserve only PC/CNA and CORE pages, leaving every MMU range alone.
+ */
+static int map_core(struct platform_device *pdev, int id, struct onpu_core *c)
+{
+    struct resource *mem = platform_get_resource(pdev, IORESOURCE_MEM, id);
+    struct resource pc, core;
+
+    if (!mem || resource_size(mem) < 0x4000)
+        return -ENODEV;
+    pc = (struct resource)DEFINE_RES_MEM(mem->start, 0x2000);
+    core = (struct resource)DEFINE_RES_MEM(mem->start + 0x3000, 0x1000);
+    c->regs = devm_ioremap_resource(&pdev->dev, &pc);
+    if (IS_ERR(c->regs))
+        return PTR_ERR(c->regs);
+    c->core_cfg = devm_ioremap_resource(&pdev->dev, &core);
+    if (IS_ERR(c->core_cfg))
+        return PTR_ERR(c->core_cfg);
+    spin_lock_init(&c->irq_lock);
+    init_completion(&c->done);
+    c->irq = platform_get_irq(pdev, id);
+    return c->irq < 0 ? c->irq : 0;
+}
+
+static int resources(struct platform_device *pdev, struct onpu *n)
+{
+    struct device *dev = &pdev->dev;
+    struct device_node *node;
+    struct iommu_domain *domain;
+    int i, rc;
+
+    domain = iommu_get_domain_for_dev(dev);
+    if (!domain || !(domain->type & __IOMMU_DOMAIN_DMA_API))
+        return dev_err_probe(dev, -ENODEV, "translated DMA domain required\n");
+    for (i = 0; i < ONPU_CORES; i++) {
+        rc = map_core(pdev, i, &n->cores[i]);
+        if (rc)
+            return rc;
+    }
+    n->supply = devm_regulator_get(dev, "rknpu");
+    if (IS_ERR(n->supply))
+        return PTR_ERR(n->supply);
+    n->nclks = devm_clk_bulk_get_all(dev, &n->clks);
+    if (n->nclks < 1)
+        return n->nclks ?: -ENODEV;
+    n->reset = devm_reset_control_array_get_exclusive(dev);
+    if (IS_ERR(n->reset))
+        return PTR_ERR(n->reset);
+    node = of_parse_phandle(dev->of_node, "iommus", 0);
+    if (!node)
+        return -ENODEV;
+    n->mmu = of_find_device_by_node(node);
+    of_node_put(node);
+    return n->mmu ? 0 : -EPROBE_DEFER;
+}
+
+static void init_banks(struct onpu *n)
+{
+    void __iomem *base = n->cores[0].regs;
+    int bank;
+
+    /* Select direct writes and initialize the two CNA configuration banks.
+     * See the RK3576-specific sequence cited in docs/kernel.md. */
+    writel(1, base + PC_DATA);
+    for (bank = 0; bank < 2; bank++) {
+        writel(bank, base + 0x1004);
+        writel(BIT(31), base + 0x1024);
+    }
+    writel(0x1e, base + 0x1004);
+}
+
+static void free_irqs(struct onpu *n, int count)
+{
+    while (count--) {
+        struct onpu_core *c = &n->cores[count];
+
+        free_irq(c->irq, c);
+    }
+}
+
+static void restore_masks(struct onpu *n)
+{
+    dma_set_mask(n->dev, n->old_mask);
+    dma_set_coherent_mask(n->dev, n->old_coherent);
+}
+
+static int onpu_probe(struct platform_device *pdev)
+{
+    struct device *dev = &pdev->dev;
+    struct onpu *n;
+    int i, rc;
+    unsigned long rate;
+    int uv;
+
+    static_assert(sizeof(struct onpu_run) == 72);
+    static_assert(sizeof(struct onpu_info) == 40);
+    n = kzalloc(sizeof(*n), GFP_KERNEL);
+    if (!n)
+        return -ENOMEM;
+    n->dev = dev;
+    kref_init(&n->refs);
+    mutex_init(&n->lock);
+    rc = resources(pdev, n);
+    if (rc)
+        goto fail;
+    n->old_mask = *dev->dma_mask;
+    n->old_coherent = dev->coherent_dma_mask;
+    rc = dma_set_mask_and_coherent(dev, DMA_BIT_MASK(32));
+    if (rc)
+        goto masks;
+    rc = power_up(n);
+    if (rc)
+        goto masks;
+
+    /* The boot firmware may leave the DSU clock near 786 MHz. Limit the
+     * active rate to the board's lowest advertised operating point. */
+    rate = clk_get_rate(n->clks[0].clk);
+    if (rate > 300000000) {
+        rc = clk_set_rate(n->clks[0].clk, 300000000);
+        if (rc)
+            goto shutdown;
+        rate = clk_get_rate(n->clks[0].clk);
+    }
+    uv = regulator_get_voltage(n->supply);
+    dev_info(dev, "%d clocks, rate=%lu supply=%duV, IOMMU DMA32\n",
+             n->nclks, rate, uv);
+    /* No voltage changes, no devfreq governor. */
+    if (!rate || rate > 300000000 || uv < 725000) {
+        rc = -ERANGE;
+        goto shutdown;
+    }
+    for (i = 0; i < ONPU_CORES; i++) {
+        struct onpu_core *c = &n->cores[i];
+
+        c->version = readl(c->regs) + (readl(c->regs + 4) & 0xffff);
+        dev_info(dev, "core%d hw=%#x IRQ=%d\n", i, c->version, c->irq);
+        if (c->version != 0x46495247) {
+            rc = -ENODEV;
+            goto shutdown;
+        }
+    }
+    init_banks(n);
+    for (i = 0; i < ONPU_CORES; i++) {
+        struct onpu_core *c = &n->cores[i];
+
+        writel(0, c->regs + INT_MASK);
+        writel(IRQ_CLEAR_ALL, c->regs + INT_CLEAR);
+        rc = request_irq(c->irq, onpu_interrupt, IRQF_SHARED,
+                         i ? "opennpu1" : "opennpu0", c);
+        if (rc)
+            goto irqs;
+    }
+
+    n->misc = (struct miscdevice) {
+        .name = "opennpu0", .minor = MISC_DYNAMIC_MINOR, .mode = 0600,
+        .parent = dev, .fops = &onpu_fops,
+    };
+    n->online = true;
+    platform_set_drvdata(pdev, n);
+    rc = misc_register(&n->misc);
+    if (!rc) {
+        dev_info(dev, "OpenNPU ABI %d ready\n", ONPU_ABI);
+        return 0;
+    }
+    platform_set_drvdata(pdev, NULL);
+irqs:
+    free_irqs(n, i);
+shutdown:
+    power_down(n);
+masks:
+    restore_masks(n);
+    put_device(&n->mmu->dev);
+fail:
+    kref_put(&n->refs, destroy);
+    return dev_err_probe(dev, rc, "OpenNPU probe failed\n");
+}
+
+static int onpu_remove(struct platform_device *pdev)
+{
+    struct onpu *n = platform_get_drvdata(pdev);
+
+    misc_deregister(&n->misc);
+    mutex_lock(&n->lock);
+    n->online = false;
+    free_irqs(n, ONPU_CORES);
+    power_down(n);
+    onpu_free_buffers(n);
+    restore_masks(n);
+    put_device(&n->mmu->dev);
+    dev_info(n->dev, "removed, completed=%llu,%llu poisoned=%d\n",
+             n->cores[0].completed, n->cores[1].completed, n->poisoned);
+    mutex_unlock(&n->lock);
+    platform_set_drvdata(pdev, NULL);
+    kref_put(&n->refs, destroy);
+    return 0;
+}
+
+/* This bring-up driver holds a powered session. Unbind before system sleep. */
+static int onpu_suspend(struct device *dev)
+{
+    return -EBUSY;
+}
+
+static DEFINE_SIMPLE_DEV_PM_OPS(onpu_pm, onpu_suspend, NULL);
+
+static const struct of_device_id onpu_match[] = {
+    { .compatible = "rockchip,rk3576-rknpu" },
+    {}
+};
+MODULE_DEVICE_TABLE(of, onpu_match);
+
+static struct platform_driver onpu_driver = {
+    .probe = onpu_probe,
+    .remove = onpu_remove,
+    .driver = {
+        .name = "opennpu-rk3576",
+        .of_match_table = onpu_match,
+        .pm = pm_sleep_ptr(&onpu_pm),
+    },
+};
+module_platform_driver(onpu_driver);
+
+MODULE_LICENSE("GPL");
+MODULE_DESCRIPTION("OpenNPU RK3576 bounded operator driver for DshanPi A1");

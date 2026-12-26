@@ -15,5 +15,14 @@ try {
         & $compiler @flags "examples/$program.c" -Lbin -la1 -lm -o "bin/$program"
         if ($LASTEXITCODE -ne 0) { throw "Client compilation failed" }
     }
-    Get-FileHash bin/a1,bin/liba1.so,bin/compute,bin/inspect -Algorithm SHA256
+    $independent = $lib -replace "src/bsp.c","src/open.c"
+    & $compiler @flags -DA1_OPEN @independent tests/dual.c tests/spatial.c tests/tensor.c src/main.c src/examples.c src/yolo.c src/qwen.c -lm -pthread -o bin/a1-open
+    if ($LASTEXITCODE -ne 0) { throw "OpenNPU CLI build failed" }
+    & $compiler @flags -DA1_OPEN @independent -shared -fPIC "-Wl,--version-script=src/exports.map" "-Wl,-soname,liba1-open.so" -lm -pthread -o bin/liba1-open.so
+    if ($LASTEXITCODE -ne 0) { throw "OpenNPU library build failed" }
+    & $compiler @flags examples/compute.c -Lbin -la1-open -lm -o bin/compute-open
+    if ($LASTEXITCODE -ne 0) { throw "OpenNPU client build failed" }
+    & $compiler @flags tests/open-abi.c -o bin/open-abi
+    if ($LASTEXITCODE -ne 0) { throw "OpenNPU ABI tests build failed" }
+    Get-FileHash bin/a1,bin/liba1.so,bin/compute,bin/inspect,bin/a1-open,bin/liba1-open.so,bin/compute-open,bin/open-abi -Algorithm SHA256
 } finally { Pop-Location }

@@ -3,7 +3,7 @@
 // See rockchip-linux/kernel drivers/rknpu/include/rknpu_ioctl.h and rknpu_job.c.
 // Task flow informed by OpenNPU (licenses/opennpu.txt).
 #include "a1.h"
-#include "bsp.h"
+#include "transport.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -14,7 +14,6 @@
 #include <errno.h>
 #include <math.h>
 
-#include "encode.h"
 static size_t packed(unsigned z,unsigned j,unsigned k){
     // Weight order [N/16][K/32][16][32].
     return (((size_t)(j/16)*(k/32)+z/32)*16+j%16)*32+z%32;
@@ -26,7 +25,7 @@ int a1_mm(unsigned m,unsigned k,unsigned n,const float *a,const float *b,float *
     if(rows>m)rows=m;
     int fd=a1_device(0);
     if(fd<0)return -1;
-    enum {TASK,CMD,X,W,Y,BO_COUNT};
+    enum {BO_COUNT=Y+1};
     struct bo bo[BO_COUNT]={0};
     int ret=-1;
     if(a1_alloc(fd,&bo[TASK],4096,1)||a1_alloc(fd,&bo[CMD],4096,0)||
@@ -41,6 +40,9 @@ int a1_mm(unsigned m,unsigned k,unsigned n,const float *a,const float *b,float *
         for(unsigned i=0;i<r;i++)for(unsigned z=0;z<k;z++)
             x[i*K+z]=a[(first+i)*k+z];
         memset(y,0xff,r*N*4); // unwritten words remain NaNs
+#ifdef A1_OPEN
+        if(a1_open_run(fd,bo,(struct onpu_run){.op=ONPU_FP16,.m=r,.k=K,.n=N}))goto done;
+#else
         emit(bo[CMD].ptr,r,K,N,bo[X].desc.dma,bo[W].desc.dma,bo[Y].desc.dma);
         struct task *t=bo[TASK].ptr;
         *t=(struct task){.enable=0xd,.irq=0x300,.clear=0x1ffff,
@@ -61,6 +63,7 @@ int a1_mm(unsigned m,unsigned k,unsigned n,const float *a,const float *b,float *
         if(getenv("A1_TRACE"))fprintf(stderr,"M=%u K=%u N=%u tasks=%u irq=0x%x hw_ns=%llu\n",
             r,K,N,job.completed,t->status,(unsigned long long)job.elapsed);
         if(job.completed!=1){fprintf(stderr,"incomplete task\n");goto done;}
+#endif
         for(unsigned i=0;i<r;i++)for(unsigned j=0;j<n;j++){
             float f=y[i*N+j];
             if(!isfinite(f)){fprintf(stderr,"nonfinite or unwritten output\n");goto done;}

@@ -2,10 +2,12 @@ CC = aarch64-linux-gnu-gcc
 CFLAGS = -std=gnu11 -Wall -Wextra -O2
 LIBSRC = src/a1.c src/bsp.c src/quant.c src/plan.c src/spatial.c src/tensor.c src/graph.c
 CLI = tests/dual.c tests/spatial.c tests/tensor.c src/examples.c src/yolo.c src/qwen.c src/main.c
-HEADERS = $(wildcard src/*.h)
+HEADERS = $(wildcard src/*.h) kernel/opennpu_uapi.h
+OPEN = $(subst src/bsp.c,src/open.c,$(LIBSRC))
 
-.PHONY: all
-all: bin/a1 bin/liba1.so bin/compute bin/inspect
+.PHONY: all open
+all: bin/a1 bin/liba1.so bin/compute bin/inspect open
+open: bin/a1-open bin/liba1-open.so bin/compute-open bin/open-abi
 
 bin:
 	mkdir -p bin
@@ -18,3 +20,15 @@ bin/liba1.so: $(LIBSRC) $(HEADERS) src/exports.map | bin
 
 bin/%: examples/%.c bin/liba1.so $(HEADERS) | bin
 	$(CC) $(CFLAGS) -Isrc $< -Lbin -la1 -lm -o $@
+
+bin/a1-open: $(OPEN) $(CLI) $(HEADERS) | bin
+	$(CC) $(CFLAGS) -DA1_OPEN -Isrc $(OPEN) $(CLI) -o $@ -lm -pthread
+
+bin/liba1-open.so: $(OPEN) $(HEADERS) src/exports.map | bin
+	$(CC) $(CFLAGS) -DA1_OPEN -Isrc $(OPEN) -shared -fPIC -Wl,--version-script=src/exports.map -Wl,-soname,liba1-open.so -o $@ -lm -pthread
+
+bin/compute-open: examples/compute.c bin/liba1-open.so $(HEADERS) | bin
+	$(CC) $(CFLAGS) -Isrc $< -Lbin -la1-open -lm -o $@
+
+bin/open-abi: tests/open-abi.c kernel/opennpu_uapi.h | bin
+	$(CC) $(CFLAGS) $< -o $@

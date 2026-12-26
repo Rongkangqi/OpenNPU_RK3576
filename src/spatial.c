@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Direct convolution and pooling register layouts adapted from rocket-userspace
 // Copyright (c) 2026 The rocket-userspace authors. See licenses/rocket-userspace.txt.
-#include "program.h"
+#include "transport.h"
 #include "spatial.h"
 #include <string.h>
 #include <stdlib.h>
@@ -16,47 +16,6 @@ static void pack(int8_t *dst,const int8_t *x,unsigned pixels,unsigned c){
 static void unpack(int8_t *y,const int8_t *src,unsigned pixels,unsigned c){
     for(unsigned i=0;i<pixels;i++)for(unsigned j=0;j<c;j++)
         y[i*c+j]=src[cube(pixels,i,j)];
-}
-
-static unsigned conv_program(struct bo *b,unsigned h,unsigned w,unsigned ci,unsigned co,
-                             unsigned k,int relu){
-    // The same coefficient reader as the integer projection. Change the geometry
-    // and restore the byte writer, including its channel advance and final clamp.
-    u64 *cmd=b[CMD].ptr;
-    unsigned len=vector_program(cmd,b,ci,co,8);
-    u32 row=w*ci/64,area=w*h,kernel=k*k*ci;
-    for(unsigned i=0;i<len;i++){
-        unsigned reg=(uint16_t)cmd[i];
-        u32 value=cmd[i]>>16;
-        switch(reg){
-        case 0x101c:value=co*kernel;break;
-        case 0x1020:value=kernel;break;
-        case 0x1024:value=(k-1)*0x01010000u+co-1;break;
-        case 0x1028:value=(row*h<<16)|(ci-1);break;
-        case 0x102c:case 0x1078:value=((w-1)<<16)|(h-1);break;
-        case 0x1030:value=(2*kernel<<16)|(w-1);break;
-        case 0x1034:value=area-1;break;
-        case 0x103c:value=row<<16;break;
-        case 0x1044:value=(w<<16)|row;break;
-        case 0x1080:value=k==3?0x01010101:0;break;
-        case 0x1090:value=w*4;break;
-        case 0x1094:case 0x401c:case 0x40b8:value=area;break;
-        case 0x1098:value=(area+3)&~3u;break;
-        case 0x118c:value=(w-1)*0x10001;break;
-        case 0x301c:case 0x4034:value=((h-1)<<16)|(w-1);break;
-        case 0x4010:value=0;break;
-        case 0x4020:case 0x500c:value=w-1;break;
-        case 0x4024:case 0x5010:value=h-1;break;
-        case 0x4030:value=((co-1)<<16)|0x710;break;
-        case 0x4038:value=0x120080;break;
-        case 0x4044:value=1;break;
-        case 0x4050:value=0x80011111;break;
-        case 0x4060:value=relu?0x902:0x903;break;
-        case 0x406c:case 0x4074:value=relu?0:0x80000000;break;
-        }
-        cmd[i]=wr(cmd[i]>>48,reg,value);
-    }
-    return len;
 }
 
 int a1_conv8(unsigned h,unsigned w,unsigned in,unsigned out,unsigned k,int relu,
@@ -78,8 +37,13 @@ int a1_conv8(unsigned h,unsigned w,unsigned in,unsigned out,unsigned k,int relu,
         ((int8_t*)b[W].ptr)[index]=filter[(o*k*k+t)*in+c];
     }
     memset(b[Y].ptr,0xa5,area*co);
-    unsigned count=conv_program(b,h,w,ci,co,k,relu);
+#ifdef A1_OPEN
+    struct onpu_run r={.op=ONPU_CONV8,.m=h,.width=w,.k=ci,.n=co,.kernel=k,.relu=!!relu};
+    if(a1_open_run(fd,b,r))goto done;
+#else
+    unsigned count=conv_program(b[CMD].ptr,a1_addrs_of(b),h,w,ci,co,k,relu);
     if(a1_submit(fd,b+TASK,b+CMD,count,0x1d,0x300,0))goto done;
+#endif
     unpack(y,b[Y].ptr,area,out);
     rc=0;
 done:
@@ -107,25 +71,13 @@ int a1_maxpool8(unsigned h,unsigned w,unsigned c,const int8_t *x,int8_t *y){
        a1_alloc(fd,b+X,area*channels+4096,0)||a1_alloc(fd,b+Y,area/4*channels+4096,0))goto done;
     pack(b[X].ptr,x,area,c);
     memset(b[Y].ptr,0xa5,area/4*channels);
-    const u32 dest=area/4*16;
-    const u32 config[][2]={
-      {0x6004,14},{0x600c,w-1},{0x6010,h-1},{0x6014,channels-1},
-      {0x6018,w/2-1},{0x601c,h/2-1},{0x6020,channels-1},{0x6024,0x11},
-      {0x6034,0x110101},{0x6038,0},{0x603c,0},{0x6040,0},
-      {0x6044,0x7ff80},{0x6048,0x7ff80},{0x604c,0x7ff80},{0x6050,0x7ff80},
-      {0x6054,0},{0x6058,0},{0x605c,0},{0x6070,b[Y].desc.dma},
-      {0x607c,dest},{0x6084,dest},{0x60dc,0},
-      {0x7004,14},{0x700c,w-1},{0x7010,h-1},{0x7014,channels-1},
-      {0x701c,b[X].desc.dma},{0x7024,w*16},{0x7028,area*16},{0x7030,0x40}
-    };
-    u64 *cmd=b[CMD].ptr;
-    unsigned q=0;
-    for(unsigned i=0;i<sizeof config/sizeof config[0];i++){
-        u32 r=config[i][0];
-        cmd[q++]=wr(r<0x7000?0x4001:0x8001,r,config[i][1]);
-    }
-    cmd[q++]=0;cmd[q++]=wr(0x101,0x14,0);cmd[q++]=wr(0x41,0,0);cmd[q++]=wr(0x81,8,0x60);
+#ifdef A1_OPEN
+    struct onpu_run r={.op=ONPU_POOL8,.m=h,.width=w,.k=channels};
+    if(a1_open_run(fd,b,r))goto done;
+#else
+    unsigned q=pool_program(b[CMD].ptr,a1_addrs_of(b),h,w,channels);
     if(a1_submit(fd,b+TASK,b+CMD,q,0x60,0xc00,0))goto done;
+#endif
     unpack(y,b[Y].ptr,area/4,c);
     rc=0;
 done:

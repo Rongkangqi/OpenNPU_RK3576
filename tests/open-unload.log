@@ -1,0 +1,6 @@
+[  342.557092] opennpu-rk3576 27700000.npu: removed, completed=18195,336 poisoned=0
+DEVICE_REMOVED
+suspended
+ 47:          0          0          0          0          0          0          0      18195     GICv2 279 Level     27702000.iommu
+ 48:        336          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu
+4096

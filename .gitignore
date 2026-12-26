@@ -1,5 +1,6 @@
 /bin/
 *.o
+*.ko
 *.so
 __pycache__/
 .zig-cache/

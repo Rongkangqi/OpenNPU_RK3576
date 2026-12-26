@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Single-vector RK3576 programs derived from our FP16 emitter.
 // See docs/quant.md for hardware references, assumptions and measured cases.
-#include "bsp.h"
-#include "program.h"
+#include "transport.h"
 #include "quant.h"
 #include <math.h>
 #include <stdlib.h>
@@ -40,8 +39,12 @@ static int run(unsigned k,unsigned n,const void *x,const int8_t *w,void *y,int b
     }
     memset(b[Y].ptr,0xff,n*4);
     if(!w4)for(unsigned j=0;j<n;j++)((int32_t*)b[Y].ptr)[j]=INT32_MIN;
-    unsigned len=vector_program(b[CMD].ptr,b,k,n,bits);
+#ifdef A1_OPEN
+    if(a1_open_run(fd,b,(struct onpu_run){.op=w4?ONPU_W4A16:ONPU_W8A8,.m=1,.k=k,.n=n}))goto done;
+#else
+    unsigned len=vector_program(b[CMD].ptr,a1_addrs_of(b),k,n,bits);
     if(a1_submit(fd,b+TASK,b+CMD,len,w4?0xd:0x1d,0x300,0))goto done;
+#endif
     for(unsigned j=0;j<n;j++){
         if(w4?!isfinite(((float*)b[Y].ptr)[j]):((int32_t*)b[Y].ptr)[j]==INT32_MIN)goto done;
     }
@@ -64,7 +67,7 @@ static int verify(unsigned k,unsigned n,int bits){
     float a[2048],y[2048];
     int32_t b[2048];
     if(!w)return 1;
-    u32 state=3576;
+    uint32_t state=3576;
     for(unsigned i=0;i<k*n;i++){
         state=1664525u*state+1013904223u;
         w[i]=(int)(state>>(32-bits))-(1<<(bits-1));

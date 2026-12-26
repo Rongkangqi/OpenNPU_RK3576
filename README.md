@@ -19,6 +19,8 @@
 
 - [阶段七 · 双核调度、异步任务、权重缓存](docs/dual.md) · [五轮实测](tests/dual.log)
 
+- [阶段八 · YOLOv3-tiny 实拍照片检测](docs/yolo.md) · [板测](tests/yolo.log) · [PyTorch 对照](tests/yolo-reference.txt)
+
 在板上运行 `A1_DUMP=1 A1_TRACE=1 ./a1 smoke` 查看提交前命令字。在电脑上运行 `python tools/commands.py --archive` 复核第二课。旧版 tests/check.py 的哈希只对应第一课的可执行文件。
 
 ## 第一次实验
@@ -37,7 +39,7 @@ Linux 可用同版本 Zig。也可以用 `make CC=aarch64-linux-gnu-gcc`，需�
 
 ```sh
 mkdir -p bin
-zig cc -target aarch64-linux-gnu.2.28 -std=gnu11 -Wall -Wextra -O2 -s src/a1.c src/bsp.c src/quant.c src/plan.c tests/dual.c src/spatial.c tests/spatial.c src/tensor.c tests/tensor.c src/main.c src/examples.c -lm -pthread -o bin/a1
+zig cc -target aarch64-linux-gnu.2.28 -std=gnu11 -Wall -Wextra -O2 -s src/a1.c src/bsp.c src/quant.c src/plan.c tests/dual.c src/spatial.c tests/spatial.c src/tensor.c tests/tensor.c src/main.c src/examples.c src/yolo.c -lm -pthread -o bin/a1
 ```
 
 2. 连接调试串口，1500000 波特、8N1、无流控。先确认板上已进入空闲的 `root@rk3576-buildroot:` 命令提示符，关闭占用串口的终端。在电脑上执行下面两行。脚本使用板上 BusyBox，在 `/tmp` 创建独立目录，传输 ELF 并校验 SHA-256。它不会执行该 ELF。

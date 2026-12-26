@@ -29,7 +29,9 @@ int digits(void),language(void),fir(void);
 int tensor_demo(void);
 int spatial_demo(void);
 int dual_demo(void);
+int yolo_demo(const char *,const char *);
 int main(int argc,char **argv){
+    if(argc==4 && !strcmp(argv[1],"yolo"))return yolo_demo(argv[2],argv[3]);
     if(argc==2 && !strcmp(argv[1],"dual"))return dual_demo();
     if(argc==2 && !strcmp(argv[1],"spatial"))return spatial_demo();
     if(argc==2 && !strcmp(argv[1],"tensor"))return tensor_demo();
@@ -43,5 +45,5 @@ int main(int argc,char **argv){
     if(argc==2 && !strcmp(argv[1],"test")){
         return test(64,64,64,1)||test(1,768,768,2)||test(13,37,19,3)||test(173,768,80,4);
     }
-    puts("a1 probe | smoke | test | digits | lm | fir | int8 | tensor | spatial | dual | int4");return 2;
+    puts("a1 probe | smoke | test | digits | lm | fir | int8 | tensor | spatial | dual | int4 | yolo WEIGHTS RGB");return 2;
 }

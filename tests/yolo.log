@@ -1,0 +1,15 @@
+6.1.75 aarch64
+RKNPU driver: v0.9.7
+91137f9acb9a58fbf0aeac1687099e7c2bae96fd4f7abd8b7efe3e199b41717c  a1
+ 47:          0          0          0          0          0          0          0       1783     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:        606          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu
+dccea06f59b781ec1234ddf8d1e94b9519a97f4245748a7d4db75d5b7080a42c  yolo.weights
+4fdfc04a9c6b80503667883244e3ba8fe88c30376bbea62f9b7a685a78ffc2f6  dog.rgb
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+YOLOv3-tiny layers=13 npu_tasks=300 boxes=4 elapsed_ms=1472.54
+SUITE_PASS
+ 47:          0          0          0          0          0          0          0       2083     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:        606          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu

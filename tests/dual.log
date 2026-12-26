@@ -1,0 +1,28 @@
+6.1.75 aarch64
+RKNPU driver: v0.9.7
+e8d19b570146b70c12e4b727d7ebccba19b134d0e6ebe916e2db8a4f4a650a20  a1
+ 47:          0          0          0          0          0          0          0        878     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:        101          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu
+core=0 cold PASS
+core=1 cold PASS
+10 calls core0 recreate_ms=26.569 cached_ms=3.391
+async pairs=100 shape=16x512x256 checked=819200 elapsed_ms=197.579 PASS
+core=0 cold PASS
+core=1 cold PASS
+10 calls core0 recreate_ms=26.385 cached_ms=3.719
+async pairs=100 shape=16x512x256 checked=819200 elapsed_ms=197.352 PASS
+core=0 cold PASS
+core=1 cold PASS
+10 calls core0 recreate_ms=34.426 cached_ms=3.844
+async pairs=100 shape=16x512x256 checked=819200 elapsed_ms=200.901 PASS
+core=0 cold PASS
+core=1 cold PASS
+10 calls core0 recreate_ms=27.733 cached_ms=3.449
+async pairs=100 shape=16x512x256 checked=819200 elapsed_ms=200.489 PASS
+core=0 cold PASS
+core=1 cold PASS
+10 calls core0 recreate_ms=28.775 cached_ms=3.465
+async pairs=100 shape=16x512x256 checked=819200 elapsed_ms=180.184 PASS
+SUITE_PASS
+ 47:          0          0          0          0          0          0          0       1483     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:        606          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu

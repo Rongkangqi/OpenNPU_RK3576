@@ -82,6 +82,10 @@ int a1_submit(int fd,struct bo *task,struct bo *cmd,unsigned words,unsigned enab
     struct job j={.flags=5,.timeout=2000,.count=1,.task_object=task->desc.object,
                   .cores=1u<<core,.fence=-1};
     j.split[core].count=1;
+    if(getenv("A1_ABI_TRACE")){
+        fprintf(stderr,"ABI create=%zu task=%zu job=%zu flags=%#x cores=%#x split=%u count=%u mask=%#x cmd_bytes=%u\n",
+            sizeof(struct create),sizeof *t,sizeof j,j.flags,j.cores,j.split[core].count,t->count,t->irq,words*8);
+    }
     __asm__ volatile("dsb sy":::"memory");
     if(ioctl(fd,SUBMIT,&j)){perror("SUBMIT");return -1;}
     __asm__ volatile("dsb sy":::"memory");

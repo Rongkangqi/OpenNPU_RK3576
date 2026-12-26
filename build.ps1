@@ -5,7 +5,15 @@ $compiler = (Get-Command $Zig -CommandType Application).Source
 Push-Location $PSScriptRoot
 try {
     New-Item -ItemType Directory -Path bin -Force | Out-Null
-    & $compiler cc -target aarch64-linux-gnu.2.28 -std=gnu11 -Wall -Wextra -O2 -s src/a1.c src/bsp.c src/quant.c src/plan.c tests/dual.c src/spatial.c tests/spatial.c src/tensor.c tests/tensor.c src/main.c src/examples.c src/yolo.c src/qwen.c -lm -pthread -o bin/a1
-    if ($LASTEXITCODE -ne 0) { throw "Cross compilation failed" }
-    Get-FileHash bin/a1 -Algorithm SHA256
+    $flags = @("cc","-target","aarch64-linux-gnu.2.28","-std=gnu11","-Wall","-Wextra","-O2","-s","-Isrc")
+    $lib = @("src/a1.c","src/bsp.c","src/quant.c","src/plan.c","src/spatial.c","src/tensor.c","src/graph.c")
+    & $compiler @flags @lib tests/dual.c tests/spatial.c tests/tensor.c src/main.c src/examples.c src/yolo.c src/qwen.c -lm -pthread -o bin/a1
+    if ($LASTEXITCODE -ne 0) { throw "CLI compilation failed" }
+    & $compiler @flags @lib -shared -fPIC "-Wl,--version-script=src/exports.map" "-Wl,-soname,liba1.so" -lm -pthread -o bin/liba1.so
+    if ($LASTEXITCODE -ne 0) { throw "Library compilation failed" }
+    foreach ($program in @("compute","inspect")) {
+        & $compiler @flags "examples/$program.c" -Lbin -la1 -lm -o "bin/$program"
+        if ($LASTEXITCODE -ne 0) { throw "Client compilation failed" }
+    }
+    Get-FileHash bin/a1,bin/liba1.so,bin/compute,bin/inspect -Algorithm SHA256
 } finally { Pop-Location }

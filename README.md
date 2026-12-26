@@ -1,29 +1,26 @@
 # OpenNPU_RK3576
 
-在百问网 DshanPi A1 上学习瑞芯微 NPU。用一个 C 函数做矩阵乘法，再用这个函数搭出卷积分类器、微型语言模型和数字滤波器。
+在百问网 DshanPi A1 上学习如何直接驱动 RK3576 NPU。从第一笔矩阵乘法开始，拆开 122 个命令字，再读量化、卷积、双核调度、YOLO 检测和 Qwen 增量推理。可直接运行命令行实验，也能用 C 接口写自己的应用。
 
-**已有实机结果** · RK3576 单核，FP16 输入、FP32 输出。板端直接调用开源的 Rockchip BSP `rknpu` 驱动，不链接 `librknnrt.so`，不需要 RKNN-Toolkit2、RKLLM 或 `.rknn` 模型。[串口原始记录](tests/serial.txt) · [从矩阵到寄存器的中文教程](docs/lesson-01.md)
+**最近一次真机回归**使用同一套构建完成全部用例，两路共享中断计数分别增加 9081 和 105。[完整原始记录](tests/release.log) · [板端测试脚本](tests/run.sh) · [主机复核](tests/release.py)
 
-本仓库是学习用的独立用户态实现。复用了 MIT 许可的 RK3576 指令编码，未移植整个 RK3588 项目。沿用板上内核和启动固件，尚未自研内核驱动。整机固件的开源性未经核验。
+应用和用户态驱动以源代码提供。板端直接调用 Rockchip BSP 的 `rknpu`，不链接 `librknnrt.so`，无需 RKNN-Toolkit2、RKLLM 或 `.rknn` 模型。复用了 MIT 许可的 RK3576 指令编码。板上仍使用原有 Linux 内核、内核驱动和启动固件，整机固件的开源性未经核验。外部模型与图片另行获取。
 
 ## 学习顺序
 
-1. [第一课 · 一次矩阵乘法](docs/lesson-01.md)
-2. [第二课 · 硬件架构和任务启动](docs/lesson-02.md) · [122 条实测指令逐条解释](docs/words.md) · [板端导出](tests/lesson02.log)
+| 内容 | 代码和中文教程 | 真机证据 |
+|---|---|---|
+| 矩阵入门 | [第一次 FP16 乘法](docs/lesson-01.md) | [串口记录](tests/serial.txt) |
+| 硬件架构和寄存器 | [任务启动原理](docs/lesson-02.md) · [122 字逐条对照](docs/words.md) · [编码器](src/encode.h) | [6 组命令](tests/lesson02.log) |
+| 第四阶段 | [W8A8、W4A16 与误差](docs/quant.md) | [原生点积](tests/quant.log) |
+| 第五阶段 | [Tensor、广播与算子](docs/tensor.md) | [四种后端](tests/tensor.log) |
+| 第六阶段 | [NPU 原生卷积、ReLU、最大池化](docs/spatial.md) | [直接卷积与池化](tests/spatial.log) |
+| 第七阶段 | [双核调度、异步任务、权重缓存](docs/dual.md) | [500 对任务](tests/dual.log) |
+| 第八阶段 | [YOLOv3-tiny 实拍照片检测](docs/yolo.md) | [板测](tests/yolo.log) · [PyTorch 对照](tests/yolo-reference.txt) |
+| 第九阶段 | [Qwen2.5、KV Cache 和增量解码](docs/qwen.md) | [中文](tests/qwen-zh.log) · [英文](tests/qwen.log) |
+| 第十阶段 | [独立用户态驱动与内核研究](docs/driver.md) · [C 计算图](docs/graph.md) | [动态库与两颗核心](tests/framework.log) |
 
-- [阶段四 · INT8 与 INT4 的原生点积和量化误差](docs/quant.md) · [真机数据](tests/quant.log)
-
-- [阶段五 · Tensor、广播与算子接口](docs/tensor.md) · [真机数据](tests/tensor.log)
-
-- [阶段六 · NPU 直接卷积、ReLU 和最大池化](docs/spatial.md) · [板测](tests/spatial.log)
-
-- [阶段七 · 双核调度、异步任务、权重缓存](docs/dual.md) · [五轮实测](tests/dual.log)
-
-- [阶段八 · YOLOv3-tiny 实拍照片检测](docs/yolo.md) · [板测](tests/yolo.log) · [PyTorch 对照](tests/yolo-reference.txt)
-
-- [阶段九 · Qwen2.5、KV Cache 和增量解码](docs/qwen.md) · [中文实测](tests/qwen-zh.log) · [英文实测](tests/qwen.log)
-
-在板上运行 `A1_DUMP=1 A1_TRACE=1 ./a1 smoke` 查看提交前命令字。在电脑上运行 `python tools/commands.py --archive` 复核第二课。旧版 tests/check.py 的哈希只对应第一课的可执行文件。
+先在板上运行 `A1_DUMP=1 A1_TRACE=1 ./a1 smoke` 查看提交前的命令字。在电脑上运行 `python tools/commands.py --archive` 复核 732 个命令字和中文表格。表中“待”表示位义尚未独立证实。
 
 ## 第一次实验
 
@@ -37,31 +34,42 @@ cd OpenNPU_RK3576
 .\build.ps1 -Zig C:\zig\zig.exe
 ```
 
-Linux 可用同版本 Zig。也可以用 `make CC=aarch64-linux-gnu-gcc`，需保证交叉工具链的 glibc 与目标系统兼容。
+在 Linux 主机上执行以下任意一种编译方式。GCC 工具链的 glibc 必须与目标系统兼容。
 
 ```sh
-mkdir -p bin
-zig cc -target aarch64-linux-gnu.2.28 -std=gnu11 -Wall -Wextra -O2 -s src/a1.c src/bsp.c src/quant.c src/plan.c tests/dual.c src/spatial.c tests/spatial.c src/tensor.c tests/tensor.c src/main.c src/examples.c src/yolo.c src/qwen.c -lm -pthread -o bin/a1
+make CC="zig cc -target aarch64-linux-gnu.2.28"
+# 或
+make CC=aarch64-linux-gnu-gcc
 ```
 
-2. 连接调试串口，1500000 波特、8N1、无流控。先确认板上已进入空闲的 `root@rk3576-buildroot:` 命令提示符，关闭占用串口的终端。在电脑上执行下面两行。脚本使用板上 BusyBox，在 `/tmp` 创建独立目录，传输 ELF 并校验 SHA-256。它不会执行该 ELF。
+两种构建脚本均生成 bin/a1、bin/liba1.so、bin/inspect 和 bin/compute。第一次实验只用 a1。Windows 交叉编译和板测使用 Zig 0.13.0。
 
-```powershell
-python -m pip install pyserial
-python tools/upload.py COM8
-```
-
-3. 重新打开串口，进入脚本打印的目录（把下面的 XXXXXX 替换成实际后缀）。先做内存测试，再提交一笔任务。板上重启后需要重新传输。
+2. 通过 USB 连接开发板，电脑安装 adb 和 Python 3.9 以上版本。执行以下命令。脚本确认 card1 的设备树兼容标识，在 /tmp 创建全新目录，上传四个构建产物和 run.sh，并逐一核对 SHA-256。它不会自动运行测试。多个设备时使用 `python tools/deploy.py -s 设备编号`。
 
 ```sh
-cd /tmp/a1npu.XXXXXX
+adb devices
+python tools/deploy.py
+adb shell
+```
+
+3. 进入脚本打印的目录，把 XXXXXX 换成实际后缀。也可以在调试串口上操作，实测 COM8，1500000 波特、8N1、无流控。先做内存测试，再提交一笔任务。重启后 /tmp 里的文件会消失。
+
+```sh
+cd /tmp/a1adb.XXXXXX
 ./a1 probe
 A1_TRACE=1 ./a1 smoke
 ./a1 test
 ./a1 digits
 ./a1 lm
 ./a1 fir
+./a1 int8
+./a1 int4
+./a1 tensor
+./a1 spatial
+./a1 dual
 ```
+
+**仅有串口时**，先安装 pyserial，确认板端已登录并停在空闲的 root 提示符，退出占用 COM8 的终端，再运行 `python tools/upload.py COM8`。脚本只传输 a1，每块校验 SHA-256，全部成功后再核对整份程序并赋予执行权限。使用它打印的目录，传输结束后重新打开串口即可。大文件优先使用 ADB。
 
 请使用空闲开发板。程序检查设备树、card1 对应驱动、驱动版本与 IOMMU。不支持直接在 RK3588、其他驱动版本或主线 rocket 上运行。若探测失败，请先检查系统环境。错误的底层指令可能导致 NPU 挂起，修改寄存器前请保存板上工作。
 
@@ -78,7 +86,28 @@ A1_TRACE=1 ./a1 smoke
 
 矩阵测试用了能用半精度精确表示的输入。实际浮点模型需要按误差容限比较。数字实验不代表真实相机准确率，语言实验只验证训练句复现。运行期间没有 CPU 矩阵乘法兜底。CPU 负责数据整理、激活、Softmax、采样和参考结果计算。尚未评估端到端加速比。
 
-`python tests/check.py` 可检查已保存的实测记录。附加参数 `bin/a1` 可核对二进制和当次实测是否完全相同。编译器及路径差异可能改变哈希。实测时 IRQ 47 增加 199，IRQ 48 未变化。中断号以实际系统为准。
+## 复现整套实验
+
+上面的脚本已准备好四个构建产物和 [tests/run.sh](tests/run.sh)。以下命令在板上执行，未准备外部模型时只运行第一组。
+
+```sh
+chmod +x a1 compute inspect
+sh run.sh > base.log 2>&1
+tail -3 base.log
+```
+
+按第八、九阶段准备好 yolo.weights、dog.rgb、qwen.bin、zh.txt、prompt.txt 后，可用 `python tools/deploy.py --models 模型所在目录` 建立含外部文件的新目录。在板上该目录执行 `sh run.sh --models > release.log 2>&1`。脚本遇到错误立即结束，完整成功时最后一行为 SUITE_PASS。
+
+以下命令在电脑上执行，不需要板卡或外部模型。测试脚本默认验证 Git 内的日志。
+
+```sh
+python tests/check.py
+python tools/commands.py --archive
+python tools/pc.py
+python tests/release.py
+```
+
+复制自己的板测日志回电脑，执行 `python tests/release.py base.log --bin bin`，或把 base.log 换成完整测试产生的 release.log。参数 --bin 要求四个文件与日志的 SHA-256 完全一致。不同阶段的存档对应不同构建。首课 tests/check.py 的可选哈希只适用于当时的程序。完整回归对固定模型输入要求框与获选分数和存档相同，不同编译环境如有浮点差异，请用各课的 PyTorch 对照工具查看误差。复核中断增量需要板卡空闲。[重新通过 ADB 传输后的回归](tests/adb.log)亦通过相同校验。
 
 ## 代码地图
 
@@ -90,17 +119,17 @@ A1_TRACE=1 ./a1 smoke
 | [src/examples.c](src/examples.c) | 卷积、注意力和滤波怎样共享同一算子？ |
 | [tools/train.py](tools/train.py) · [src/models.h](src/models.h) | 如何在电脑上训练并把权重编进 C？ |
 
-模型权重已随源码提供。可用 CPU PyTorch 2.0.1 运行 `python tools/train.py` 重新生成，无需下载数据集。训练会覆盖 `src/models.h`，之后需重新编译。
+第一课的两个小型演示模型已随源码提供。可用 CPU PyTorch 2.0.1 运行 `python tools/train.py` 重新生成，无需下载数据集。训练会覆盖 `src/models.h`，之后需重新编译。
 
 ## 五个学习方向
 
-| 方向 | 下一步可验证的目标 |
+| 方向 | 从哪里继续读 |
 |---|---|
-| A · 视觉 | 加入真实图像预处理，对照 CPU 验证卷积，再接目标检测及 NMS |
-| B · 大模型 | 先加 KV Cache 并检查逐词 logits，再做量化权重常驻和真实模型加载 |
-| C · 通用接口 | 为矩阵、缓存和任务建立独立对象，逐步扩展算子集 |
-| D · 开源底层 | 跟读 BSP 中的内存管理和中断流程，增加可切换的 rocket 后端，独立验证双核 |
-| E · 自定义计算 | 将 FIR 改为分块流式输入，保存跨块历史，比较 CPU 与 NPU 端到端耗时 |
+| A · 视觉 | [真实图像检测](src/yolo.c) 将 13 层卷积转为 NPU 矩阵任务，CPU 负责窗口、激活、池化和 NMS |
+| B · 大模型 | [Qwen2.5](src/qwen.c) 在 NPU 上运行 FP16 投影，CPU 做注意力与缓存，电脑分词，最多 128 个位置 |
+| C · 通用接口 | [计算图](src/graph.h) 在节点上指定后端，复用常量权重 |
+| D · 开源底层 | [设备、GEM 与提交](src/bsp.c) 以及 [内核 PC 配置推算](tools/pc.py) |
+| E · 自定义计算 | [流式 FIR](examples/compute.c) 跨块保存 4 个历史值，分别在 CPU 和 NPU 上计时和对拍 |
 
 ## 开源来源
 

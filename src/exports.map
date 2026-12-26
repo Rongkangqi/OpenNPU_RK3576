@@ -1,0 +1,9 @@
+A1_1 {
+    global:
+        a1_probe; a1_mm; a1_i8; a1_w4; a1_qmm;
+        a1_conv8; a1_relu8; a1_maxpool8;
+        a1_view; a1_reshape; a1_swap_axes; a1_copy;
+        a1_unary; a1_binary; a1_matmul;
+        a1_plan_*; a1_graph_*;
+    local: *;
+};

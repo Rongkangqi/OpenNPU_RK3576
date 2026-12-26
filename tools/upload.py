@@ -8,10 +8,11 @@ import time
 import serial
 
 data = (pathlib.Path(__file__).resolve().parents[1] / 'bin' / 'a1').read_bytes()
-assert data[:4] == b'\x7fELF' and data[18:20] == b'\xb7\x00'
+if data[:4] != b'\x7fELF' or data[18:20] != b'\xb7\x00':
+    raise ValueError('bin/a1 must be an AArch64 ELF')
 sha = hashlib.sha256(data).hexdigest()
 with serial.Serial(sys.argv[1] if len(sys.argv)>1 else 'COM8', 1500000,
-                   timeout=0.1, write_timeout=3) as port:
+                   timeout=0.01, write_timeout=3) as port:
     def rx(until, seconds=3):
         buf = b''
         end = time.monotonic()+seconds
@@ -27,16 +28,41 @@ with serial.Serial(sys.argv[1] if len(sys.argv)>1 else 'COM8', 1500000,
     folder = re.search(rb'/tmp/a1npu\.[A-Za-z0-9]{6}',result.replace(b'a1npu.XXXXXX',b'')).group()
     path=folder+b'/a1'
     print('Target',path.decode())
-    port.write(b"stty -echo; printf 'READY%s\\n' 76; timeout 15 base64 -d > "+path+
-               b"; stty echo; sha256sum "+path+b"\r")
-    rx(b'READY76')
+    # One acknowledged block at a time, with the console echo off. The board
+    # only appends a block if the checksum matches. Never retry a lost ACK,
+    # because an acknowledged write might already have completed.
+    prompt = b'root@rk3576-buildroot:'
+    receiver = (
+        b"(cd "+folder+b" && stty -echo || exit 1; "
+        b"trap 'stty echo' EXIT; printf 'READY%s\\n' 76; "
+        b"while read -r -t 60 h d; do [ \"$h\" = END ] && break; "
+        b"printf %s \"$d\" | base64 -d > block 2>/dev/null; "
+        b"set -- $(sha256sum block); "
+        b"if [ \"$1\" = \"$h\" ]; then cat block >> a1 || exit 1; echo ACK_OK; "
+        b"else echo ACK_RETRY; fi; done; sha256sum a1)\r")
+    for i in range(0, len(receiver), 48):
+        port.write(receiver[i:i+48])
+        time.sleep(.004)
+    rx(b'READY76\r\n')
     try:
-        for line in base64.encodebytes(data).splitlines():
-            port.write(line+b'\r')
-            time.sleep(.004)
+        for i, start in enumerate(range(0, len(data), 144)):
+            raw = data[start:start+144]
+            digest = hashlib.sha256(raw).hexdigest().encode()
+            line = digest+b' '+base64.b64encode(raw)+b'\r'
+            for attempt in range(4):
+                for j in range(0, len(line), 48):
+                    port.write(line[j:j+48])
+                    time.sleep(.003)
+                response = rx(b'\n', 4)
+                if b'ACK_OK' in response:
+                    break
+                if b'ACK_RETRY' not in response:
+                    raise RuntimeError(response[-120:])
+            else:
+                raise RuntimeError("checksum mismatch at block "+str(i))
     finally:
-        port.write(b'\x04')
-    result=rx(b'root@rk3576-buildroot:',18)
+        port.write(b"END\r")
+    result = rx(prompt, 5)
     if sha.encode() not in result:
         raise RuntimeError('checksum mismatch '+repr(result[-200:]))
     port.write(b'chmod 700 '+path+b" && printf 'VERIFIED%s\\n' 76\r")

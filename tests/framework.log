@@ -1,0 +1,29 @@
+6.1.75 aarch64
+RKNPU driver: v0.9.7
+4ebe2db7b3601d74f9dc08f84625b04e9ae29023bc890a9d5ddc330fe392e171  a1
+ 47:          0          0          0          0          0          0          0      19023     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:        606          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu
+5ad184d24083213a8c0e419c72c665e1829b05b0debffe1ee093cc93efdd04b5  liba1.so
+7f94e7cfd424bd41b5033f0935c7c19245f037d7de5c3e12d9437b31058a459f  compute
+f01a3b240be6482f3c77c06dd81da4b29e13065956c87f2264a2d1b235390bc5  inspect
+ABI create=48 task=40 job=104 flags=0x5 cores=0x1 split=1 count=118 mask=0x300 cmd_bytes=976
+core=0 words=122 enable=0xd tasks=1 irq=0x100 hw_ns=15750
+ABI create=48 task=40 job=104 flags=0x5 cores=0x2 split=1 count=123 mask=0x300 cmd_bytes=1016
+core=1 words=127 enable=0xd tasks=1 irq=0x100 hw_ns=18375
+DT core=0 base=0x27700000 length=0x8000 irq_cells=0,247,4
+DT core=1 base=0x27708000 length=0x8000 irq_cells=0,248,4
+RK3576 card1 driver=907 hw=0x46495247 iommu=1
+GEM create/map/readback PASS (no submit)
+identity core=0 checked=64 PASS
+identity core=1 checked=64 PASS
+cycle, truncated constant, shape, invalid backend/core PASS
+residual backend=0 core=0 checked=768 max_abs=1.8804888e-09 PASS
+residual backend=1 core=0 checked=768 max_abs=1.8804888e-09 PASS
+residual backend=1 core=1 checked=768 max_abs=1.8804888e-09 PASS
+residual backend=2 core=0 checked=768 max_abs=1.8804888e-09 PASS
+residual backend=3 core=0 checked=768 max_abs=1.8804888e-09 PASS
+FIR backend=0 blocks=32 checked=4096 time_ms=0.1000 PASS
+FIR backend=1 blocks=32 checked=4096 time_ms=1.5756 PASS
+SUITE_PASS
+ 47:          0          0          0          0          0          0          0      19083     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:        610          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu

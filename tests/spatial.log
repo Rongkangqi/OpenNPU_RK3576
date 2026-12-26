@@ -1,0 +1,46 @@
+6.1.75 aarch64
+RKNPU driver: v0.9.7
+0c041e7bfd2816ba4fd2ccb7079479c4d1aa7efb049ac0db09ac52e3cd1891e7  a1
+ 47:          0          0          0          0          0          0          0        721     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:          0          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu
+core=0 words=143 enable=0x1d tasks=1 irq=0x100 hw_ns=24667
+core=0 words=143 enable=0x1d tasks=1 irq=0x200 hw_ns=18417
+core=0 words=143 enable=0x1d tasks=1 irq=0x100 hw_ns=19291
+core=0 words=35 enable=0x60 tasks=1 irq=0x400 hw_ns=17541
+core=0 words=143 enable=0x1d tasks=1 irq=0x200 hw_ns=25708
+core=0 words=143 enable=0x1d tasks=1 irq=0x100 hw_ns=23917
+core=0 words=143 enable=0x1d tasks=1 irq=0x200 hw_ns=13125
+core=0 words=35 enable=0x60 tasks=1 irq=0x800 hw_ns=14208
+core=0 words=143 enable=0x1d tasks=1 irq=0x100 hw_ns=19458
+core=0 words=143 enable=0x1d tasks=1 irq=0x200 hw_ns=22958
+core=0 words=143 enable=0x1d tasks=1 irq=0x100 hw_ns=20125
+core=0 words=35 enable=0x60 tasks=1 irq=0x400 hw_ns=15167
+conv3x3 8x8x32 -> 32 relu=0 mismatches=0
+conv3x3 8x8x32 -> 32 relu=1 mismatches=0
+DPU ReLU negatives=569 PPU MaxPool checked=512 errors=0 PASS
+conv3x3 12x16x3 -> 17 relu=0 mismatches=0
+conv3x3 12x16x3 -> 17 relu=1 mismatches=0
+DPU ReLU negatives=1446 PPU MaxPool checked=816 errors=0 PASS
+conv1x1 16x12x35 -> 47 relu=0 mismatches=0
+conv1x1 16x12x35 -> 47 relu=1 mismatches=0
+DPU ReLU negatives=3670 PPU MaxPool checked=2256 errors=0 PASS
+backend=CPU 2x3 @ transpose(2x3) max_abs=0 PASS
+backend=FP16 2x3 @ transpose(2x3) max_abs=0 PASS
+backend=W8A8 2x3 @ transpose(2x3) max_abs=0.00787401 PASS
+backend=W4A16 2x3 @ transpose(2x3) max_abs=0 PASS
+views, copy, reshape, broadcast, unary, shape and alias guards PASS
+W8A8 1x64x64 bytes=4096 errors=0 PASS
+W8A8 1x128x96 bytes=12288 errors=0 PASS
+W8A8 1x768x768 bytes=589824 errors=0 PASS
+W8 scaled 4x95x37 max_vs_quant_cpu=1.8698932e-07 rel_L2_vs_float=0.00482182 PASS
+W4A16 1x64x64 bytes=2048 errors=0 PASS
+W4A16 1x128x96 bytes=6144 errors=0 PASS
+W4A16 1x768x768 bytes=294912 errors=0 PASS
+W4 scaled 4x95x37 max_vs_quant_cpu=1.7953937e-07 rel_L2_vs_float=0.0761839 PASS
+GEMM 64x64x64 checked=4096 max_abs=0 first=-1.39062 PASS
+GEMM 1x768x768 checked=768 max_abs=0 first=-20.2812 PASS
+GEMM 13x37x19 checked=247 max_abs=0 first=-3.09375 PASS
+GEMM 173x768x80 checked=13840 max_abs=0 first=-6.125 PASS
+SUITE_PASS
+ 47:          0          0          0          0          0          0          0        757     GICv2 279 Level     27702000.iommu, 27700000.npu
+ 48:          0          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, 27700000.npu

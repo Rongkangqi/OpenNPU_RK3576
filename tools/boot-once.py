@@ -2,6 +2,7 @@
 Run before resetting the board. This script never sends reset or saveenv.
 """
 import argparse
+import re
 import time
 import serial
 
@@ -53,8 +54,15 @@ def main():
         if b"initcall_blacklist=rknpu_init" not in line:
             raise SystemExit("boot argument missing; stopped at console")
         port.write(b"run bootcmd\r")
-        receive(port, b"initcall rknpu_init blacklisted", 30)
-        print("Stock RKNPU initialization skipped. Wait for ADB before deployment.")
+        # The stock console log level omits the initcall trace. Confirm the
+        # argument in Linux's own line, then check the actual binding via ADB.
+        boot = receive(port, b"Kernel command line:", 30)
+        line = boot.split(b"Kernel command line:", 1)[1]
+        if b"\n" not in line:
+            line += receive(port, b"\n", 3)
+        if not re.search(rb"(?:^|\s)initcall_blacklist=rknpu_init(?:\s|$)", line.splitlines()[0]):
+            raise SystemExit("Linux did not report the expected argument")
+        print("Linux received the argument. Verify dmesg and the NPU driver binding before insmod.")
 
 
 if __name__ == "__main__":

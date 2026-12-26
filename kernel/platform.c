@@ -381,10 +381,56 @@ static struct platform_driver onpu_driver = {
     .driver = {
         .name = "opennpu-rk3576",
         .of_match_table = onpu_match,
+        .suppress_bind_attrs = true,
         .pm = pm_sleep_ptr(&onpu_pm),
     },
 };
-module_platform_driver(onpu_driver);
+
+/* In this 6.1 tree an unbound NPU can retain a runtime-PM link to an
+ * unpowered MMU. driver_probe_device() would resume that supplier *before*
+ * our probe can enable the two NPU domains. Only register on a fresh boot.
+ */
+static int __init onpu_init(void)
+{
+    struct device_node *np;
+    struct platform_device *pdev;
+    int rc;
+
+    np = of_find_compatible_node(NULL, NULL, onpu_match[0].compatible);
+    if (!np)
+        return -ENODEV;
+    pdev = of_find_device_by_node(np);
+    of_node_put(np);
+    if (!pdev)
+        return -ENODEV;
+    device_lock(&pdev->dev);
+    rc = pdev->dev.driver || device_iommu_mapped(&pdev->dev) ? -EBUSY : 0;
+    device_unlock(&pdev->dev);
+    if (rc) {
+        dev_err(&pdev->dev, "OpenNPU needs a fresh boot without a previous NPU driver\n");
+        goto out;
+    }
+    rc = platform_driver_register(&onpu_driver);
+    if (rc)
+        goto out;
+    device_lock(&pdev->dev);
+    if (pdev->dev.driver != &onpu_driver.driver)
+        rc = -ENODEV;
+    device_unlock(&pdev->dev);
+    if (rc)
+        platform_driver_unregister(&onpu_driver);
+out:
+    put_device(&pdev->dev);
+    return rc;
+}
+
+static void __exit onpu_exit(void)
+{
+    platform_driver_unregister(&onpu_driver);
+}
+
+module_init(onpu_init);
+module_exit(onpu_exit);
 
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("OpenNPU RK3576 bounded operator driver for DshanPi A1");

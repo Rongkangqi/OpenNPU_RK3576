@@ -1,0 +1,88 @@
+Source https://github.com/dshanpi/dshanpi-a1-linux-kernel/commit/ae04d9d9b285bb61e71d2a51f163f840edc734ae
+Archive
+828cde58a34e5cd5031f36f465a8d5122e5bf33d7a48c9b7f2f24d08d1b1050b  linux.tar.gz
+aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+GNU ld (GNU Binutils for Ubuntu) 2.42
+# CONFIG_MODVERSIONS is not set
+# CONFIG_MODULE_SIG is not set
+# CONFIG_ROCKCHIP_RKNPU is not set
+bfb36f926adc22bdbb87965aaa0864ef63802310d01a0dd550ee582e7707b0c6  out/.config
+bfb36f926adc22bdbb87965aaa0864ef63802310d01a0dd550ee582e7707b0c6  proof/.config
+c6b14f358e5b76db6fcf33f5beae7d6817c37153741da4aa4b89a8eef71401cf  out/arch/arm64/boot/Image
+RKNPU symbols in System.map: 0
+license:        GPL
+depends:
+name:           opennpu_rk3576
+vermagic:       6.1.75 SMP mod_unload aarch64
+3ed961c8609a74fed3590febc7b465ccced939b4b01f9d690386aa0fc8b82255  opennpu_rk3576.ko
+Module imports
+__arch_copy_from_user
+__arch_copy_to_user
+__init_swait_queue_head
+__mutex_init
+__of_parse_phandle_with_args
+__platform_driver_register
+__pm_runtime_disable
+__pm_runtime_resume
+__pm_runtime_suspend
+__stack_chk_fail
+_dev_err
+_dev_info
+alt_cb_patch_nops
+capable
+clk_bulk_disable
+clk_bulk_enable
+clk_bulk_prepare
+clk_bulk_unprepare
+clk_get_rate
+clk_set_rate
+complete
+dev_err_probe
+dev_pm_domain_attach_by_name
+dev_pm_domain_detach
+devm_clk_bulk_get_all
+devm_ioremap_resource
+devm_regulator_get
+devm_reset_control_array_get
+dma_alloc_attrs
+dma_free_attrs
+dma_set_coherent_mask
+dma_set_mask
+free_irq
+gic_nonsecure_priorities
+gic_pmr_sync
+iommu_get_domain_for_dev
+kfree
+kmalloc_caches
+kmalloc_trace
+ktime_get
+memset
+misc_deregister
+misc_register
+mutex_lock
+mutex_lock_interruptible
+mutex_unlock
+nonseekable_open
+of_find_compatible_node
+of_find_device_by_node
+platform_driver_unregister
+platform_get_irq
+platform_get_resource
+pm_runtime_barrier
+pm_runtime_enable
+put_device
+queued_spin_lock_slowpath
+refcount_warn_saturate
+regulator_disable
+regulator_enable
+regulator_get_voltage
+request_threaded_irq
+reset_control_assert
+reset_control_deassert
+wait_for_completion_timeout
+Guarded module comparison
+aca324c787d2e494c06d0e68d56e931f151bbec5fac7386221ca81979112d289  guarded-local.ko
+3ed961c8609a74fed3590febc7b465ccced939b4b01f9d690386aa0fc8b82255  guarded-script.ko
+aarch64-linux-gnu-objcopy --strip-debug -R .note.gnu.build-id <input> <output>
+888e151e455bc9091130abd369ebf6dbdf8bc149dab15c0a5b41eb871178c837  guarded-local.noid
+888e151e455bc9091130abd369ebf6dbdf8bc149dab15c0a5b41eb871178c837  guarded-script.noid

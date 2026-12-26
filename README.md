@@ -2,9 +2,18 @@
 
 在百问网 DshanPi A1 上学习如何直接驱动 RK3576 NPU。从第一笔矩阵乘法开始，拆开 122 个命令字，再读量化、卷积、双核调度、YOLO 检测和 Qwen 增量推理。可直接运行命令行实验，也能用 C 接口写自己的应用。
 
-**最近一次真机回归**使用同一套构建完成全部用例，两路共享中断计数分别增加 9081 和 105。[完整原始记录](tests/release.log) · [板端测试脚本](tests/run.sh) · [主机复核](tests/release.py)
+**第十一阶段已在 DshanPi A1 上用独立内核驱动跑通。** 通过一次性启动参数跳过内建 RKNPU，加载本项目的 `opennpu_rk3576.ko`，由 `/dev/opennpu0` 完成 9312 笔任务。两核完成计数及中断增量分别为 9144 和 168，包括 4 个进程的结果比对、YOLO 检测和 Qwen 中英文推理。
 
-应用和用户态驱动以源代码提供。板端直接调用 Rockchip BSP 的 `rknpu`，不链接 `librknnrt.so`，无需 RKNN-Toolkit2、RKLLM 或 `.rknn` 模型。复用了 MIT 许可的 RK3576 指令编码。板上仍使用原有 Linux 内核、内核驱动和启动固件，整机固件的开源性未经核验。外部模型与图片另行获取。
+[驱动原理与寄存器](docs/kernel.md) · [编译、上板和恢复](docs/kernel-lab.md) · [内核源码](kernel/) · [实测日志](tests/open-stock.log) · [主机复核](tests/open-check.py)
+
+完整实测对应[首版源码](https://github.com/Rongkangqi/OpenNPU_RK3576/tree/e3dbda13380ed6f61c920edd9ac425b939a01c4d)。随后增加了设备占用和旧 IOMMU 关联检查。保护版已在板上验证拒绝重复接管，尚未重跑全套用例。版本与哈希见[实验记录说明](docs/kernel-lab.md#5-理解测试记录)。
+
+| 学习路径 | 使用条件 | 入口 |
+|---|---|---|
+| 独立内核驱动 | DshanPi A1 Linux 6.1.75，启动时关闭原厂 NPU 驱动，加载本项目模块 | [a1-open 和 liba1-open.so](src/open.c) |
+| 原系统入门与对照 | 保留出厂 RKNPU v0.9.7，可直接用下面的入门步骤 | [a1 和 liba1.so](src/bsp.c) · [早期完整回归](tests/release.log) |
+
+两套程序在编译时选择后端。独立路径不依赖 RKNPU 的内核接口、DRM 或闭源 NPU 运行库，仍使用板级 Linux 提供的时钟、电源域、IOMMU 等系统设施。另已[编译关闭 RKNPU 的内核](tests/open-build.log)，该 Image 尚未完成实机启动验证。整机固件的开源性未核验。外部模型与图片另行获取。
 
 ## 学习顺序
 
@@ -19,10 +28,17 @@
 | 第八阶段 | [YOLOv3-tiny 实拍照片检测](docs/yolo.md) | [板测](tests/yolo.log) · [PyTorch 对照](tests/yolo-reference.txt) |
 | 第九阶段 | [Qwen2.5、KV Cache 和增量解码](docs/qwen.md) | [中文](tests/qwen-zh.log) · [英文](tests/qwen.log) |
 | 第十阶段 | [独立用户态驱动与内核研究](docs/driver.md) · [C 计算图](docs/graph.md) | [动态库与两颗核心](tests/framework.log) |
+| 第十一阶段 | [独立内核驱动](docs/kernel.md) · [动手实验](docs/kernel-lab.md) | [独立运行](tests/open-stock.log) · [卸载](tests/open-unload.log) |
 
 先在板上运行 `A1_DUMP=1 A1_TRACE=1 ./a1 smoke` 查看提交前的命令字。在电脑上运行 `python tools/commands.py --archive` 复核 732 个命令字和中文表格。表中“待”表示位义尚未独立证实。
 
-## 第一次实验
+## 独立内核驱动实验
+
+先阅读[实验手册](docs/kernel-lab.md)。本板原驱动已编进内核，**请勿在线解绑 RKNPU**，实测会引发内核异常。可通过串口让本次启动跳过 rknpu_init，正常重启即可恢复。板测模块是教学版本，两核可选，硬件任务串行执行。未实现 DVFS、休眠恢复或零拷贝。
+
+无需开发板即可在仓库根目录执行 `python tests/open-check.py`，核对设备归属、命令长度、中断、数值与模型输出。自行编译并完成一次板测后，运行 `python tests/open-check.py open-full.log --bin bin`，同时核对这次测试的五个二进制文件。
+
+## 第一次实验（原系统）
 
 已测环境为 DshanPi A1，Buildroot 2024.02，Linux 6.1.75 aarch64，RKNPU v0.9.7，IOMMU 开启。板上无需编译器、Python 或网络。使用原系统即可，不用刷机。
 
@@ -73,7 +89,7 @@ A1_TRACE=1 ./a1 smoke
 
 请使用空闲开发板。程序检查设备树、card1 对应驱动、驱动版本与 IOMMU。不支持直接在 RK3588、其他驱动版本或主线 rocket 上运行。若探测失败，请先检查系统环境。错误的底层指令可能导致 NPU 挂起，修改寄存器前请保存板上工作。
 
-## 如何读结果
+## 如何读原系统的结果
 
 | 命令 | 实验 | 本板结果 |
 |---|---|---|
@@ -86,7 +102,7 @@ A1_TRACE=1 ./a1 smoke
 
 矩阵测试用了能用半精度精确表示的输入。实际浮点模型需要按误差容限比较。数字实验不代表真实相机准确率，语言实验只验证训练句复现。运行期间没有 CPU 矩阵乘法兜底。CPU 负责数据整理、激活、Softmax、采样和参考结果计算。尚未评估端到端加速比。
 
-## 复现整套实验
+## 复现原系统的整套实验
 
 上面的脚本已准备好四个构建产物和 [tests/run.sh](tests/run.sh)。以下命令在板上执行，未准备外部模型时只运行第一组。
 
@@ -113,6 +129,8 @@ python tests/release.py
 
 | 文件 | 读代码时要解决的问题 |
 |---|---|
+| [kernel/platform.c](kernel/platform.c) · [kernel/jobs.c](kernel/jobs.c) | 怎样给 NPU 上电、分配 DMA 缓冲、提交命令和处理中断？ |
+| [kernel/opennpu_uapi.h](kernel/opennpu_uapi.h) · [src/open.c](src/open.c) | 应用如何通过两个 ioctl 请求计算？ |
 | [src/main.c](src/main.c) | 怎样生成输入并逐个核对结果？ |
 | [src/a1.h](src/a1.h) · [src/a1.c](src/a1.c) | 如何把行主序矩阵变成 NPU 任务？ |
 | [src/encode.h](src/encode.h) | 122 个 64 位命令字装了什么？ |
@@ -128,14 +146,14 @@ python tests/release.py
 | A · 视觉 | [真实图像检测](src/yolo.c) 将 13 层卷积转为 NPU 矩阵任务，CPU 负责窗口、激活、池化和 NMS |
 | B · 大模型 | [Qwen2.5](src/qwen.c) 在 NPU 上运行 FP16 投影，CPU 做注意力与缓存，电脑分词，最多 128 个位置 |
 | C · 通用接口 | [计算图](src/graph.h) 在节点上指定后端，复用常量权重 |
-| D · 开源底层 | [设备、GEM 与提交](src/bsp.c) 以及 [内核 PC 配置推算](tools/pc.py) |
+| D · 开源底层 | [内核驱动实现](kernel/) · [原系统 GEM 与提交](src/bsp.c) · [PC 配置推算](tools/pc.py) |
 | E · 自定义计算 | [流式 FIR](examples/compute.c) 跨块保存 4 个历史值，分别在 CPU 和 NPU 上计时和对拍 |
 
 ## 开源来源
 
-项目采用 [MIT](LICENSE)。保留了相关第三方版权及许可。仓库没有包含厂商二进制模型或运行库。
+应用和共享寄存器编码采用 [MIT](LICENSE)，独立内核驱动采用 [GPL-2.0-only](licenses/GPL-2.0.txt)。用户接口头 [opennpu_uapi.h](kernel/opennpu_uapi.h) 可按 MIT 或 GPL-2.0 WITH [Linux-syscall-note](licenses/Linux-syscall-note.txt) 使用。保留了相关第三方版权及许可。仓库没有包含厂商二进制模型或运行库。
 
-- [rocket-userspace 的 FP16 编码实现](https://github.com/gregordinary/rocket-userspace/blob/12254e48d965abe50b643109f14f9e0f318eeac6/src/npu_regcmd_rk3576.c#L4402-L4719) 提供寄存器表和形状公式，见 [MIT 声明](licenses/rocket-userspace.txt)。这里把编码与 BSP 任务提交组合使用。该上游说明了通过研究编译后程序得到寄存器规律的过程。
+- [rocket-userspace 的 FP16 编码实现](https://github.com/gregordinary/rocket-userspace/blob/12254e48d965abe50b643109f14f9e0f318eeac6/src/npu_regcmd_rk3576.c#L4402-L4719) 提供寄存器表和形状公式，见 [MIT 声明](licenses/rocket-userspace.txt)。独立路径由内核生成寄存器表，原系统路径由用户态生成。该上游说明了通过研究编译后程序得到寄存器规律的过程。
 - [OpenNPU RK3588](https://github.com/poad42/opennpu_rk3588/blob/983282e3ebadad80c9a3c6062d7541c2c20bc112/src/opennpu/pjrt_c/cna_matmul.c) 提供任务组织参考，见 [MIT 声明](licenses/opennpu.txt)。
 - [Rockchip 内核 ABI](https://github.com/rockchip-linux/kernel/blob/develop-6.1/drivers/rknpu/include/rknpu_ioctl.h) 与 [任务提交](https://github.com/rockchip-linux/kernel/blob/develop-6.1/drivers/rknpu/rknpu_job.c) 是对照资料。仓库只定义所用接口，未分发内核。具体 BSP 源码应与板端版本核对。
 - [DshanPi A1 串口说明](https://wiki.dshanpi.org/en/docs/DshanPi-A1/SystemDev/SerialTerminal/)。

@@ -127,6 +127,14 @@ int a1_mm(unsigned m,unsigned k,unsigned n,const float *a,const float *b,float *
         struct job job={.flags=5,.timeout=2000,.count=1,.task_object=bo[TASK].desc.object,
                         .cores=1,.fence=-1,.split={{0,1}}};
         __asm__ volatile("dsb sy":::"memory");
+        // 读即将提交的缓冲区，保留实际 IOVA。只读，不访问硬件 MMIO。
+        if(getenv("A1_DUMP")){
+            volatile const u64 *words=bo[CMD].ptr;
+            fprintf(stderr,"BEGIN_FP16 m=%u K=%u N=%u first=%u count=%u\n",r,K,N,first,t->count);
+            for(int i=0;i<RK3576_MM_FP16_OPS;i++)
+                fprintf(stderr,"%03d %016llx\n",i+1,(unsigned long long)words[i]);
+            fprintf(stderr,"END_FP16\n");
+        }
         if(ioctl(fd,SUBMIT,&job)){perror("SUBMIT");goto done;}
         __asm__ volatile("dsb sy":::"memory");
         if(getenv("A1_TRACE"))fprintf(stderr,"M=%u K=%u N=%u tasks=%u irq=0x%x hw_ns=%llu\n",

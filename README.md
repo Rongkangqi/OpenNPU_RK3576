@@ -6,6 +6,13 @@
 
 本仓库是学习用的独立用户态实现。复用了 MIT 许可的 RK3576 指令编码，未移植整个 RK3588 项目。沿用板上内核和启动固件，尚未自研内核驱动。整机固件的开源性未经核验。
 
+## 学习顺序
+
+1. [第一课 · 一次矩阵乘法](docs/lesson-01.md)
+2. [第二课 · 硬件架构和任务启动](docs/lesson-02.md) · [122 条实测指令逐条解释](docs/words.md) · [板端导出](tests/lesson02.log)
+
+在板上运行 `A1_DUMP=1 A1_TRACE=1 ./a1 smoke` 查看提交前命令字。在电脑上运行 `python tools/commands.py --archive` 复核第二课。旧版 tests/check.py 的哈希只对应第一课的可执行文件。
+
 ## 第一次实验
 
 已测环境为 DshanPi A1，Buildroot 2024.02，Linux 6.1.75 aarch64，RKNPU v0.9.7，IOMMU 开启。板上无需编译器、Python 或网络。使用原系统即可，不用刷机。

@@ -28,6 +28,18 @@ struct onpu_run {
     __u32 irq, words;                   /* outputs */
 };
 
+/* Two FP16 jobs, ordered by core ID. Zero every output before submission.
+ * serial=1 runs a reference pair with identical staging, one core at a time.
+ * post_start[] samples INT_STATUS before acknowledging either parallel job.
+ */
+struct onpu_pair {
+    struct onpu_run job[2];
+    __aligned_u64 start_ns[2], irq_ns[2];
+    __u32 post_start[2];
+    __u32 serial, reserved;
+};
+
+#define ONPU_PAIR _IOWR('N', 0x32, struct onpu_pair)
 #define ONPU_INFO _IOR('N', 0x30, struct onpu_info)
 #define ONPU_RUN  _IOWR('N', 0x31, struct onpu_run)
 #endif

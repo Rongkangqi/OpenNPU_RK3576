@@ -51,20 +51,33 @@ static long onpu_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
     void __user *p = (void __user *)arg;
     struct onpu_info info = { .abi = ONPU_ABI, .cores = ONPU_CORES };
     struct onpu_run run;
+    struct onpu_pair pair;
     int rc = 0, i;
 
     if (!capable(CAP_SYS_RAWIO))
         return -EPERM;
-    if (cmd != ONPU_INFO && cmd != ONPU_RUN)
+    if (cmd == ONPU_PAIR) {
+        if (copy_from_user(&pair, p, sizeof(pair)))
+            return -EFAULT;
+        rc = onpu_run_jobs(n, pair.job, &pair);
+        if (rc)
+            return rc;
+        return copy_to_user(p, &pair, sizeof(pair)) ? -EFAULT : 0;
+    }
+    if (cmd == ONPU_RUN) {
+        if (copy_from_user(&run, p, sizeof(run)))
+            return -EFAULT;
+        rc = onpu_run_jobs(n, &run, NULL);
+        if (rc)
+            return rc;
+        return copy_to_user(p, &run, sizeof(run)) ? -EFAULT : 0;
+    }
+    if (cmd != ONPU_INFO)
         return -ENOTTY;
-    if (cmd == ONPU_RUN && copy_from_user(&run, p, sizeof(run)))
-        return -EFAULT;
     if (mutex_lock_interruptible(&n->lock))
         return -ERESTARTSYS;
     if (!n->online) {
         rc = -ENODEV;
-    } else if (cmd == ONPU_RUN) {
-        rc = onpu_run_job(n, &run);
     } else {
         for (i = 0; i < ONPU_CORES; i++) {
             info.hw[i] = n->cores[i].version;
@@ -75,8 +88,6 @@ static long onpu_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
     mutex_unlock(&n->lock);
     if (rc)
         return rc;
-    if (cmd == ONPU_RUN)
-        return copy_to_user(p, &run, sizeof(run)) ? -EFAULT : 0;
     return copy_to_user(p, &info, sizeof(info)) ? -EFAULT : 0;
 }
 
@@ -182,6 +193,7 @@ static int map_core(struct platform_device *pdev, int id, struct onpu_core *c)
     c->core_cfg = devm_ioremap_resource(&pdev->dev, &core);
     if (IS_ERR(c->core_cfg))
         return PTR_ERR(c->core_cfg);
+    mutex_init(&c->lane);
     spin_lock_init(&c->irq_lock);
     init_completion(&c->done);
     c->irq = platform_get_irq(pdev, id);
@@ -258,6 +270,7 @@ static int onpu_probe(struct platform_device *pdev)
     unsigned long rate;
     int uv;
 
+    static_assert(sizeof(struct onpu_pair) == 192);
     static_assert(sizeof(struct onpu_run) == 72);
     static_assert(sizeof(struct onpu_info) == 40);
     n = kzalloc(sizeof(*n), GFP_KERNEL);
@@ -346,6 +359,8 @@ static int onpu_remove(struct platform_device *pdev)
     struct onpu *n = platform_get_drvdata(pdev);
 
     misc_deregister(&n->misc);
+    mutex_lock(&n->cores[0].lane);
+    mutex_lock_nested(&n->cores[1].lane, SINGLE_DEPTH_NESTING);
     mutex_lock(&n->lock);
     n->online = false;
     free_irqs(n, ONPU_CORES);
@@ -356,6 +371,8 @@ static int onpu_remove(struct platform_device *pdev)
     dev_info(n->dev, "removed, completed=%llu,%llu poisoned=%d\n",
              n->cores[0].completed, n->cores[1].completed, n->poisoned);
     mutex_unlock(&n->lock);
+    mutex_unlock(&n->cores[1].lane);
+    mutex_unlock(&n->cores[0].lane);
     platform_set_drvdata(pdev, NULL);
     kref_put(&n->refs, destroy);
     return 0;

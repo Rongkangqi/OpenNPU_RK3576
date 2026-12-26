@@ -1,12 +1,12 @@
 # 第十一阶段实验手册 · 编译、接管、验证与恢复
 
-[驱动原理](kernel.md) · [编译记录](../tests/open-build.log) · [板上回归](../tests/open-stock.log) · [卸载记录](../tests/open-unload.log)
+[完整固件及回读](firmware.md) · [双核并行](parallel.md) · [驱动原理](kernel.md) · [编译记录](../tests/open-build.log) · [板上回归](../tests/open-stock.log) · [卸载记录](../tests/open-unload.log)
 
 ## 先读实验边界
 
 板型为百问网 DshanPi A1，RK3576，8 GB，eMMC 上的 Buildroot，Linux 6.1.75，64 位小端。实测 U-Boot 2017.09-231221，串口 COM8，1500000 波特、8N1、无流控。其他内核构建即使版本号相同也可能有 ABI 差异。先保留正常启动途径和板上的工作，再做内核实验。开发板必须能通过实体 RESET 恢复。
 
-本例不修改 eMMC 启动分区。启动时有两种互斥选择。
+本页的临时启动流程不修改 eMMC 启动分区。已实测的两种方式如下。自行编译的固件另见[整机包说明](firmware.md)。
 
 | 模式 | 怎样确认 |
 |---|---|
@@ -73,6 +73,7 @@ make open CC="zig cc -target aarch64-linux-gnu.2.28"
 | liba1-open.so | 独立后端的动态库 |
 | compute-open | 链接独立库的残差与流式 FIR 示例 |
 | open-abi | 直接调用新 ioctl，检查错误码和多进程结果 |
+| open-pair | ONPU_PAIR 两核时间对照和逐个输出比对 |
 
 ## 3. 在原系统上做一次性启动验证
 
@@ -89,7 +90,7 @@ printenv bootargs
 run bootcmd
 ```
 
-电脑端另有 [串口辅助脚本](../tools/boot-once.py)。安装 pyserial 并关闭占用串口的终端，先执行 `python tools/boot-once.py COM8`，再让板子重启。脚本只监听下一次启动，在匹配的 U-Boot 提示符临时追加参数，不负责重启、持久保存环境或安装模块。板测使用分步串口命令。辅助脚本用实际启动日志做过回放，尚未在板上端到端验证。脚本退出后若仍停在 U-Boot 控制台，可复位恢复默认启动。
+电脑端另有 [串口辅助脚本](../tools/boot-once.py)。安装 pyserial 并关闭占用串口的终端，先执行 `python tools/boot-once.py COM8`，再让板子重启。脚本只监听下一次启动，在匹配的 U-Boot 提示符临时追加参数，不负责重启、持久保存环境或安装模块。首版使用分步串口命令。保护版复测使用此脚本，在本板实际确认了临时启动参数和 dmesg 记录。脚本退出后若仍停在 U-Boot 控制台，可复位恢复默认启动。
 
 4. 登录 Linux，检查原驱动没有注册。串口打印了启动参数，只能说明 Linux 收到了参数。实际是否跳过初始化还要在板上检查 dmesg 和设备归属。若使用自行编译的禁用版内核，可跳过上面的 U-Boot 参数和黑名单检查，先确认配置中已经关闭 RKNPU。
 
@@ -118,16 +119,18 @@ dmesg | grep opennpu
 ./a1-open probe
 A1_TRACE=1 ./a1-open smoke
 ./open-abi
+sh pair-run.sh 64 > pair.log 2>&1
 LD_LIBRARY_PATH=. ./compute-open
 sh open-run.sh > open.log 2>&1
 tail -6 open.log
 ```
 
-五个模型文件齐全后可运行 `sh open-run.sh --models > open-full.log 2>&1`。将日志通过 adb pull 取回电脑，用下面的命令复核。第三条只在本机 bin 目录中的构建产物与板端相同的情况下使用。
+五个模型文件齐全后可运行 `sh open-run.sh --models > open-full.log 2>&1`。将日志通过 adb pull 取回电脑，用下面的命令复核。最后一条只在本机 bin 目录中的构建产物与板端相同的情况下使用。
 
 ```sh
 python tests/open-check.py
 python tests/open-check.py --unload tests/open-unload.log
+python tests/open-check.py tests/open-guard.log --unload tests/open-guard-unload.log
 python tests/open-check.py open-full.log --bin bin
 ```
 
@@ -141,11 +144,11 @@ python tests/open-check.py open-full.log --bin bin
 |---|---|---|
 | [完整板测的源码](https://github.com/Rongkangqi/OpenNPU_RK3576/tree/e3dbda13380ed6f61c920edd9ac425b939a01c4d) | `57f1cf9d2242` | 完整计算、模型、卸载。按原构建目录重编译，文件和板测哈希一致 |
 | 增加接管检查后 | `aca324c787d2` | 在旧 IOMMU 关联仍存在时加载返回 EBUSY。未重新跑全套计算 |
-| 使用仓库构建脚本编译的保护版 | `3ed961c8609a` | 构建和依赖检查。与上一行分别去掉调试信息和 GNU build ID 后，两个文件逐字节相同 |
+| 使用仓库构建脚本编译的保护版 | `3ed961c8609a` | [完整复测](../tests/open-guard.log)通过 9312 笔任务并[正常卸载](../tests/open-guard-unload.log)。随后再次加载被拒绝，返回 EBUSY |
 
-引入保护时，内核代码只修改 [platform.c](../kernel/platform.c) 的驱动注册和手动绑定属性。计算路径 jobs.c 保持不变。为复核归档原始输出可使用不加 `--bin` 的命令。若本机是新构建的模块，直接拿它对照旧日志的 `--bin` 校验会按预期报错。请用同一次实际部署的日志和文件做校验。
+引入保护时，内核代码只修改了驱动注册和手动绑定属性。上述保护版对应 [9b882b5](https://github.com/Rongkangqi/OpenNPU_RK3576/tree/9b882b51ed57dca47f8bec7d11288e7b38381ddf)，这几份存档仍使用当时的串行调度。为复核归档原始输出可使用不加 `--bin` 的命令。若本机是新构建的模块，直接拿它对照旧日志的 `--bin` 校验会按预期报错。请用同一次实际部署的日志和文件做校验。
 
-[实测日志](../tests/open-stock.log)记录了原厂内核跳过 rknpu_init 后的运行。复核脚本同时检查绑定关系、任务字数、中断状态、核心计数增量、输出以及模型对照。4096 是外部模块加载后的内核 taint 值，含义是加载了树外模块。这里没有清除标志，也没有使用强制加载。非本套环境若另有树外模块或告警，需独立核查。
+[实测日志](../tests/open-stock.log)记录了原厂内核跳过 rknpu_init 后的运行。新版的[独立内核回归](../tests/open-custom.log)和[再次启动记录](../tests/open-reboot.log)不需要临时跳过原厂驱动。复核脚本同时检查绑定关系、任务字数、中断状态、核心计数增量、输出以及模型对照。4096 是外部模块加载后的内核 taint 值，含义是加载了树外模块。这里没有清除标志，也没有使用强制加载。非本套环境若另有树外模块或告警，需独立核查。
 
 | 用例 | 核心 0 | 核心 1 | 判断方法 |
 |---|---:|---:|---|
@@ -153,13 +156,13 @@ python tests/open-check.py open-full.log --bin bin
 | 多进程 | 64 | 64 | 4 个进程各发 32 笔，比较 8192 个数 |
 | 矩阵与三个入门示例 | 99 | 0 | 5 组矩阵、数字分类、微型语言模型、FIR |
 | 量化、Tensor、空间算子 | 31 | 0 | 14、5、12 笔，检查量化误差及逐点输出 |
-| 双核调用接口 | 121 | 101 | 主机线程异步发起，驱动串行执行 |
+| 双核调用接口 | 121 | 101 | 保护版由主机异步发起、驱动串行执行。新版允许两核并行 |
 | 计算图 | 59 | 3 | 5 种配置与流式 FIR |
 | YOLO | 300 | 0 | 13 层卷积，4 个候选框与已有对照相同 |
 | Qwen 中文与英文 | 8470 | 0 | 14 步，每步 605 笔，核对 ID 和获选分数 |
 | **完整回归** | **9144** | **168** | **合计 9312 笔** |
 
-注意计数为同一轮前后的差值。只运行基础组时为 374 和 168。中断是共享线，若有其它任务或 IOMMU 故障，请先排查内核日志。
+注意计数为同一轮前后的差值。pair-run.sh 的独立时序测试不计入这 9312 笔。只运行基础组时为 374 和 168。中断是共享线，若有其它任务或 IOMMU 故障，请先排查内核日志。
 
 ## 6. 卸载与恢复
 
@@ -172,6 +175,6 @@ grep 2770 /proc/interrupts
 cat /sys/devices/platform/27702000.iommu/power/runtime_status
 ```
 
-[实测卸载](../tests/open-unload.log)中节点消失，IRQ 的 OpenNPU 名字消失，IOMMU 为 suspended。卸载不会使启动时跳过的原驱动重新出现。需要继续做独立实验时重新进行一次干净启动。要恢复原系统，则在 Linux 正常重启，不打断 U-Boot。未保存的临时参数随重启消失。
+[实测卸载](../tests/open-unload.log)中节点消失，IRQ 的 OpenNPU 名字消失，IOMMU 为 suspended。卸载不会使启动时跳过的原驱动重新出现。需要继续做独立实验时重新进行一次干净启动。仅当使用临时黑名单时，正常重启且不打断 U-Boot 即恢复原驱动。若已安装关闭 RKNPU 的自编译内核，重启后仍是该内核，恢复原系统需使用自己的原机备份。
 
 若出现超时、poisoned=1、Oops 或外部总线访问异常，停止提交并保留串口日志。软件无法恢复时需按 RESET。不同板卡、其它 BSP、休眠恢复、错误强制注入和性能极限均未覆盖。

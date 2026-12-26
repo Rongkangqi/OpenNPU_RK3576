@@ -1,6 +1,6 @@
 # 第十一阶段 · 自己写 RK3576 NPU 内核驱动
 
-[从源码编译、启动及恢复](kernel-lab.md) · [内核平台驱动](../kernel/platform.c) · [任务执行](../kernel/jobs.c) · [用户接口](../kernel/opennpu_uapi.h) · [实测记录](../tests/open-stock.log)
+[自编译内核实测](firmware.md) · [第十二阶段双核并行](parallel.md) · [从源码编译、启动及恢复](kernel-lab.md) · [内核平台驱动](../kernel/platform.c) · [任务执行](../kernel/jobs.c) · [用户接口](../kernel/opennpu_uapi.h) · [实测记录](../tests/open-stock.log)
 
 ## 1. 这次把哪些工作移进了内核
 
@@ -13,7 +13,7 @@
 | 用户提交什么 | BSP 的 GEM 对象和任务描述符 | 有界的算子请求、形状和用户数据指针 |
 | 哪一层生成命令字 | 用户进程 | 本模块的内核代码 |
 | 谁分配 DMA 缓冲区 | 厂商 DRM GEM | 本模块调用 Linux coherent DMA API |
-| 谁写 PC 寄存器、响应中断 | 原 RKNPU | 本模块的 execute 和 onpu_interrupt |
+| 谁写 PC 寄存器、响应中断 | 原 RKNPU | 本模块的 configure、kick 和 onpu_interrupt |
 | 如何判断算对 | 与 CPU 参考结果比较 | 同样比较数值，额外检查模块计数、IRQ 和设备归属 |
 
 独立路径没有打开 DRM 节点，不需要 rknpu 内核导出符号、RKNN、RKLLM 或闭源 NPU 运行库。模块采用 GPL-2.0-only。寄存器编码复用仓库内的 MIT 代码，包含来自 [rocket-userspace](../licenses/rocket-userspace.txt) 的工作。用户态负责数据布局和模型流程。内核自身的时钟、电源域、调压、复位、IOMMU、DMA 和中断子系统仍是硬件工作所必需的基础设施。
@@ -70,7 +70,7 @@ sequenceDiagram
     participant M as DMA 缓冲区
     participant N as NPU
     A->>K: ONPU_RUN 形状与用户指针
-    K->>K: 检查参数并取得设备锁
+    K->>K: 检查参数并锁定所需核心
     K->>M: 拷贝 X、W，准备系数和命令
     K->>N: 配置 PC 并启动
     N->>M: 取命令和操作数，写 Y
@@ -79,7 +79,7 @@ sequenceDiagram
     K->>A: 返回 Y、命令字数、状态和耗时
 ```
 
-[opennpu_uapi.h](../kernel/opennpu_uapi.h) 定义两种 ioctl。ONPU_INFO 返回 40 字节的版本、硬件读数、两个完成计数和故障标志。ONPU_RUN 结构体为 72 字节。接口针对 64 位小端进程，指针通过 8 字节对齐的整数传递。内核只接受有界的形状，应用无法向此接口传入物理地址、任意偏移或命令流。
+[opennpu_uapi.h](../kernel/opennpu_uapi.h) 定义三个 ioctl。本节讲最初的两个，新增 ONPU_PAIR 见[双核实验](parallel.md)。ONPU_INFO 返回 40 字节的版本、硬件读数、两个完成计数和故障标志。ONPU_RUN 结构体为 72 字节。接口针对 64 位小端进程，指针通过 8 字节对齐的整数传递。内核只接受有界的形状，应用无法向此接口传入物理地址、任意偏移或命令流。
 
 | 算子 | 传入的维度约束 | X、W 和 Y 的字节数 |
 |---|---|---|
@@ -97,7 +97,7 @@ sequenceDiagram
 
 ## 6. PC 怎样读懂 122 个字
 
-下表是 [execute](../kernel/jobs.c) 使用的相对偏移。启动协议对照公开的 [rknpu_job.c](https://github.com/dshanpi/dshanpi-a1-linux-kernel/blob/ae04d9d9b285bb61e71d2a51f163f840edc734ae/drivers/rknpu/rknpu_job.c#L272-L374)，执行时不调用该文件中的函数。
+下表是 [configure 和 kick](../kernel/jobs.c) 使用的相对偏移。启动协议对照公开的 [rknpu_job.c](https://github.com/dshanpi/dshanpi-a1-linux-kernel/blob/ae04d9d9b285bb61e71d2a51f163f840edc734ae/drivers/rknpu/rknpu_job.c#L272-L374)，执行时不调用该文件中的函数。
 
 | 寄存器 | 本驱动的操作 |
 |---|---|
@@ -110,14 +110,14 @@ sequenceDiagram
 | 0x08 | 写 1 再写 0，启动处理器 |
 | 0x28 | IRQ 回调读取状态，再通过 0x24 确认 |
 
-DMA coherent 保证映射的一致性，写入命令后的 dma_wmb 仍用于约束顺序。启动后进程在 completion 上等待，最多 2 秒。中断与 IOMMU 共线，状态为 0 时返回 IRQ_NONE。只有处于 armed 状态的任务才会触发唤醒。FP16 的 0x100 与 0x200 都是可接受的返回位，池化常见 0x400 或 0x800。唤醒后执行 dma_rmb 并将有效输出复制回用户缓冲。elapsed_ns 包括寄存器配置和唤醒，不包括用户态重排和全部数据拷贝。
+DMA coherent 保证映射的一致性，写入命令后的 dma_wmb 仍用于约束顺序。启动后进程在 completion 上等待，每次等待上限为 2 秒。中断与 IOMMU 共线，状态为 0 时返回 IRQ_NONE。只有处于 armed 状态的任务才会触发唤醒。FP16 的 0x100 与 0x200 都是可接受的返回位，池化常见 0x400 或 0x800。唤醒后执行 dma_rmb 并将有效输出复制回用户缓冲。当前版本的 elapsed_ns 从 kick 时刻计到等待线程取回状态，包含唤醒延迟。ONPU_PAIR 另有两路 IRQ 时刻用于精确比较。
 
 ## 7. 错误处理与可验证边界
 
 - 请求不合法时在提交前返回错误。用户数据通过 copy_from_user 和 copy_to_user 传递。应用需要有 CAP_SYS_RAWIO，设备节点只给 root 使用。这是教学用实现，尚未做面向不可信多租户的安全审计。
-- 两个核心共享一把任务锁和一组 DMA 缓冲，同一时刻仅一笔计算在硬件上运行。可以并发调用，观察到两个中断计数增加也不能说明硬件同时执行。
+- 第十一阶段的初版和保护版通过一把任务锁串行执行。当前版本已拆分每核 DMA 缓冲和锁，支持 [FP16 双核并行](parallel.md)，其他算子仍串行执行。
 - 超时或无效中断触发故障隔离，驱动尝试保持复位并拒绝后续计算，防止回收仍在使用的缓冲。没有在板上刻意制造死锁或总线错误来验证这条分支。
 - 正常卸载前先关闭所有打开的文件。file_operations 中的 owner 会在文件打开时持有模块引用。移除时先注销 misc 节点，取得任务锁，再注销 IRQ、按依赖顺序挂起设备并释放 DMA 缓冲。
-- 目前是固定硬件、固定内核版本的教学驱动。没有共享内存零拷贝、DMA-BUF 导入、多任务并行调度或运行时 DVFS。YOLO 和 Qwen 的 CPU 协作部分与前两课一致。
+- 目前是固定硬件、固定内核版本的教学驱动。没有共享内存零拷贝、DMA-BUF 导入或运行时 DVFS。YOLO 和 Qwen 的 CPU 协作部分与前两课一致。
 
 可进一步阅读 Linux 官方的 [DMA API 使用说明](https://docs.kernel.org/6.1/core-api/dma-api-howto.html) 和 [外部模块构建说明](https://docs.kernel.org/6.1/kbuild/modules.html)。

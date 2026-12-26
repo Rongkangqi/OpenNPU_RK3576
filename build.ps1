@@ -24,5 +24,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "OpenNPU client build failed" }
     & $compiler @flags tests/open-abi.c -o bin/open-abi
     if ($LASTEXITCODE -ne 0) { throw "OpenNPU ABI tests build failed" }
-    Get-FileHash bin/a1,bin/liba1.so,bin/compute,bin/inspect,bin/a1-open,bin/liba1-open.so,bin/compute-open,bin/open-abi -Algorithm SHA256
+    & $compiler @flags tests/open-pair.c -o bin/open-pair
+    if ($LASTEXITCODE -ne 0) { throw "OpenNPU pair tests build failed" }
+    Get-FileHash bin/a1,bin/liba1.so,bin/compute,bin/inspect,bin/a1-open,bin/liba1-open.so,bin/compute-open,bin/open-abi,bin/open-pair -Algorithm SHA256
 } finally { Pop-Location }

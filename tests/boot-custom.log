@@ -1,0 +1,10 @@
+6.1.75 aarch64
+Linux version 6.1.75 (build host omitted) (aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #1 SMP Sat Dec 26 22:48:31 CST 2026
+# CONFIG_ROCKCHIP_RKNPU is not set
+CONFIG_ROCKCHIP_IOMMU=y
+CONFIG_MODULES=y
+bfb36f926adc22bdbb87965aaa0864ef63802310d01a0dd550ee582e7707b0c6  running.config
+blacklist=absent vendor_driver=absent card1=absent npu=free
+tainted=0
+3ba7f757e0bb4972d150db14e887f54854d544b9dec36e20cfff682b2f5941b7  boot.img (39834112 bytes)
+CUSTOM_BOOT_PASS

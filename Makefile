@@ -7,7 +7,7 @@ OPEN = $(subst src/bsp.c,src/open.c,$(LIBSRC))
 
 .PHONY: all open
 all: bin/a1 bin/liba1.so bin/compute bin/inspect open
-open: bin/a1-open bin/liba1-open.so bin/compute-open bin/open-abi
+open: bin/a1-open bin/liba1-open.so bin/compute-open bin/open-abi bin/open-pair
 
 bin:
 	mkdir -p bin
@@ -31,4 +31,7 @@ bin/compute-open: examples/compute.c bin/liba1-open.so $(HEADERS) | bin
 	$(CC) $(CFLAGS) -Isrc $< -Lbin -la1-open -lm -o $@
 
 bin/open-abi: tests/open-abi.c kernel/opennpu_uapi.h | bin
+	$(CC) $(CFLAGS) $< -o $@
+
+bin/open-pair: tests/open-pair.c kernel/opennpu_uapi.h | bin
 	$(CC) $(CFLAGS) $< -o $@

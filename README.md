@@ -2,18 +2,25 @@
 
 在百问网 DshanPi A1 上学习如何直接驱动 RK3576 NPU。从第一笔矩阵乘法开始，拆开 122 个命令字，再读量化、卷积、双核调度、YOLO 检测和 Qwen 增量推理。可直接运行命令行实验，也能用 C 接口写自己的应用。
 
-**第十一阶段已在 DshanPi A1 上用独立内核驱动跑通。** 通过一次性启动参数跳过内建 RKNPU，加载本项目的 `opennpu_rk3576.ko`，由 `/dev/opennpu0` 完成 9312 笔任务。两核完成计数及中断增量分别为 9144 和 168，包括 4 个进程的结果比对、YOLO 检测和 Qwen 中英文推理。
+**第十二阶段已在 DshanPi A1 上验证自编译内核与双核 FP16 并行。** Linux 6.1.75 编译时移除了 RKNPU。通过 `/dev/opennpu0` 运行两次完整回归，每次完成 9312 笔任务，包含矩阵、量化、卷积、四进程并发、YOLO 检测和 Qwen 中英文推理。两次正常启动都通过了内核配置和 boot 分区回读校验。
 
-[驱动原理与寄存器](docs/kernel.md) · [编译、上板和恢复](docs/kernel-lab.md) · [内核源码](kernel/) · [实测日志](tests/open-stock.log) · [主机复核](tests/open-check.py)
+[内核源码](kernel/) · [驱动和寄存器原理](docs/kernel.md) · [编译与上板](docs/kernel-lab.md) · [完整固件与恢复](docs/firmware.md) · [双核并行实验](docs/parallel.md)
 
-完整实测对应[首版源码](https://github.com/Rongkangqi/OpenNPU_RK3576/tree/e3dbda13380ed6f61c920edd9ac425b939a01c4d)。随后增加了设备占用和旧 IOMMU 关联检查。保护版已在板上验证拒绝重复接管，尚未重跑全套用例。版本与哈希见[实验记录说明](docs/kernel-lab.md#5-理解测试记录)。
+| 验收内容 | 真机结果 |
+|---|---|
+| [保护版驱动](tests/open-guard.log) | 在原内核临时跳过 RKNPU，完成 9312 笔任务及[卸载](tests/open-guard-unload.log) |
+| [定制内核启动](tests/boot-serial.log) | 无需 initcall 黑名单，[运行配置及回读哈希](tests/boot-custom.log)与构建产物一致 |
+| [独立驱动完整回归](tests/open-custom.log) · [正常重启后复测](tests/open-reboot.log) | 两核每轮分别完成 9144、168 笔，结果与存档一致 |
+| [双核时序和对拍](tests/pair-soak.log) | 512 轮串并行对照，134,217,728 个输出全部正确 |
+
+针对两个 128×512×512 FP16 矩阵任务，首次启动到最后一次中断的中位耗时由 1119.65 µs 降至 574.15 µs。计入数据拷贝后，整次 ioctl 的串行与并行耗时比为 1.335。这个数字仅适用于该组矩阵实验，YOLO 和 Qwen 仍使用单核投影或矩阵任务。
 
 | 学习路径 | 使用条件 | 入口 |
 |---|---|---|
 | 独立内核驱动 | DshanPi A1 Linux 6.1.75，启动时关闭原厂 NPU 驱动，加载本项目模块 | [a1-open 和 liba1-open.so](src/open.c) |
 | 原系统入门与对照 | 保留出厂 RKNPU v0.9.7，可直接用下面的入门步骤 | [a1 和 liba1.so](src/bsp.c) · [早期完整回归](tests/release.log) |
 
-两套程序在编译时选择后端。独立路径不依赖 RKNPU 的内核接口、DRM 或闭源 NPU 运行库，仍使用板级 Linux 提供的时钟、电源域、IOMMU 等系统设施。另已[编译关闭 RKNPU 的内核](tests/open-build.log)，该 Image 尚未完成实机启动验证。整机固件的开源性未核验。外部模型与图片另行获取。
+两套程序在编译时选择后端。独立路径不依赖 RKNPU 的内核接口、DRM 或闭源 NPU 运行库，仍使用板级 Linux 提供的时钟、电源域、IOMMU 等系统设施。[内核编译记录](tests/open-build.log)可复核。整机固件仍包含原厂二进制组件。外部模型与图片另行获取。
 
 ## 学习顺序
 
@@ -29,14 +36,24 @@
 | 第九阶段 | [Qwen2.5、KV Cache 和增量解码](docs/qwen.md) | [中文](tests/qwen-zh.log) · [英文](tests/qwen.log) |
 | 第十阶段 | [独立用户态驱动与内核研究](docs/driver.md) · [C 计算图](docs/graph.md) | [动态库与两颗核心](tests/framework.log) |
 | 第十一阶段 | [独立内核驱动](docs/kernel.md) · [动手实验](docs/kernel-lab.md) | [独立运行](tests/open-stock.log) · [卸载](tests/open-unload.log) |
+| 第十二阶段 | [编译完整固件](docs/firmware.md) · [双核调度与测量](docs/parallel.md) | [内核启动](tests/boot-custom.log) · [双核对照](tests/pair-custom.log) |
 
 先在板上运行 `A1_DUMP=1 A1_TRACE=1 ./a1 smoke` 查看提交前的命令字。在电脑上运行 `python tools/commands.py --archive` 复核 732 个命令字和中文表格。表中“待”表示位义尚未独立证实。
 
 ## 独立内核驱动实验
 
-先阅读[实验手册](docs/kernel-lab.md)。本板原驱动已编进内核，**请勿在线解绑 RKNPU**，实测会引发内核异常。可通过串口让本次启动跳过 rknpu_init，正常重启即可恢复。板测模块是教学版本，两核可选，硬件任务串行执行。未实现 DVFS、休眠恢复或零拷贝。
+先阅读[实验手册](docs/kernel-lab.md)。出厂系统把原驱动编进内核，**请勿在线解绑 RKNPU**，实测会引发内核异常。可通过串口让本次启动跳过 rknpu_init，正常重启即可恢复。已安装独立内核的板卡无需再设置临时启动参数。当前教学模块支持双核 FP16 并行，其他算子串行执行。未实现 DVFS、休眠恢复或零拷贝。
 
-无需开发板即可在仓库根目录执行 `python tests/open-check.py`，核对设备归属、命令长度、中断、数值与模型输出。自行编译并完成一次板测后，运行 `python tests/open-check.py open-full.log --bin bin`，同时核对这次测试的五个二进制文件。
+无需开发板即可在仓库根目录复核真机存档。
+
+```sh
+python tests/open-check.py tests/open-guard.log --unload tests/open-guard-unload.log
+python tests/open-check.py tests/open-custom.log --unload tests/open-custom-unload.log
+python tests/open-check.py tests/open-reboot.log
+python tests/pair-check.py tests/pair-soak.log
+```
+
+自行编译并完成一次板测后，运行 `python tests/open-check.py open-full.log --bin bin`，同时核对这次测试的五个二进制文件。
 
 ## 第一次实验（原系统）
 
@@ -130,7 +147,7 @@ python tests/release.py
 | 文件 | 读代码时要解决的问题 |
 |---|---|
 | [kernel/platform.c](kernel/platform.c) · [kernel/jobs.c](kernel/jobs.c) | 怎样给 NPU 上电、分配 DMA 缓冲、提交命令和处理中断？ |
-| [kernel/opennpu_uapi.h](kernel/opennpu_uapi.h) · [src/open.c](src/open.c) | 应用如何通过两个 ioctl 请求计算？ |
+| [kernel/opennpu_uapi.h](kernel/opennpu_uapi.h) · [src/open.c](src/open.c) | 应用如何通过 ioctl 请求计算？ |
 | [src/main.c](src/main.c) | 怎样生成输入并逐个核对结果？ |
 | [src/a1.h](src/a1.h) · [src/a1.c](src/a1.c) | 如何把行主序矩阵变成 NPU 任务？ |
 | [src/encode.h](src/encode.h) | 122 个 64 位命令字装了什么？ |

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// RK3576 command construction and synchronous execution.
+// RK3576 command construction and two-lane execution.
 // MIT register encoders and their original notices are in ../src.
 #include <linux/delay.h>
 #include <linux/dma-mapping.h>
@@ -88,15 +88,15 @@ static void drop(struct onpu *n, struct onpu_buffer *b)
 
 void onpu_free_buffers(struct onpu *n)
 {
-    int i;
+    int i, lane;
 
-    for (i = 0; i < BUF_COUNT; i++)
-        drop(n, &n->buf[i]);
+    for (lane = 0; lane < ONPU_CORES; lane++)
+        for (i = 0; i < BUF_COUNT; i++)
+            drop(n, &n->cores[lane].buf[i]);
 }
 
-static int reserve(struct onpu *n, enum onpu_buffer_id id, size_t bytes)
+static int reserve(struct onpu *n, struct onpu_buffer *b, size_t bytes)
 {
-    struct onpu_buffer *b = &n->buf[id];
     size_t total;
 
     if (!bytes)
@@ -120,7 +120,7 @@ static int reserve(struct onpu *n, enum onpu_buffer_id id, size_t bytes)
 
 static int prepare(struct onpu *n, struct onpu_run *r, const struct layout *s)
 {
-    struct onpu_buffer *b = n->buf;
+    struct onpu_buffer *b = n->cores[r->core].buf;
     struct a1_addrs a;
     u64 *cmd;
     u32 i;
@@ -128,7 +128,7 @@ static int prepare(struct onpu *n, struct onpu_run *r, const struct layout *s)
     u32 sizes[BUF_COUNT] = { SZ_4K, s->x, s->w, s->y, s->coef };
 
     for (i = 0; i < BUF_COUNT; i++) {
-        rc = reserve(n, i, sizes[i]);
+        rc = reserve(n, &b[i], sizes[i]);
         if (rc)
             return rc;
     }
@@ -186,79 +186,192 @@ irqreturn_t onpu_interrupt(int irq, void *arg)
     if (c->armed) {
         c->armed = false;
         c->status = status;
+        c->irq_ns = ktime_get_ns();
         complete(&c->done);
     }
     spin_unlock(&c->irq_lock);
     return IRQ_HANDLED;
 }
 
-/* PC boot protocol for one self-contained command buffer, without chaining. */
-static int execute(struct onpu *n, struct onpu_run *r, u32 mask)
+/* Program a lane with its IRQ lock held. The two phases let a pair start
+ * back-to-back after all copies and register configuration have finished. */
+static void configure(struct onpu_core *c, unsigned int id, u32 words, u32 mask)
 {
-    struct onpu_core *c = &n->cores[r->core];
     void __iomem *base = c->regs;
-    unsigned long flags, left;
-    u32 group = 0xe | (r->core << 28);
-    u64 start = ktime_get_ns();
+    u32 group = 0xe | (id << 28);
 
-    dma_wmb();
-    spin_lock_irqsave(&c->irq_lock, flags);
     reinit_completion(&c->done);
     c->status = 0;
+    c->irq_ns = 0;
     writel(1, base + PC_DATA);
     writel(group, base + 0x1004);
     writel(group, c->core_cfg + 4);
-    writel(lower_32_bits(n->buf[BUF_CMD].dma), base + PC_DATA);
-    writel(DIV_ROUND_UP(r->words, 2) - 1, base + PC_AMOUNT);
+    writel(lower_32_bits(c->buf[BUF_CMD].dma), base + PC_DATA);
+    writel(DIV_ROUND_UP(words, 2) - 1, base + PC_AMOUNT);
     writel(mask, base + INT_MASK);
     writel(IRQ_CLEAR_ALL, base + INT_CLEAR);
     writel((7 << 16) | 1, base + PC_CONTROL);
     writel(0, base + PC_DMA_BASE);
+}
+
+static void kick(struct onpu_core *c)
+{
     c->armed = true;
-    writel(1, base + PC_START);
-    writel(0, base + PC_START);
-    spin_unlock_irqrestore(&c->irq_lock, flags);
+    c->start_ns = ktime_get_ns();
+    writel(1, c->regs + PC_START);
+    writel(0, c->regs + PC_START);
+}
+
+/* n->lock excludes a simultaneous shared reset. Lock both IRQ handlers
+ * only for a pair and only across the short launch and status snapshot. */
+static int launch(struct onpu *n, struct onpu_run *r, struct layout *s,
+                  bool dual, struct onpu_pair *pair)
+{
+    struct onpu_core *a = &n->cores[r->core], *b = &n->cores[1];
+    unsigned long flags;
+    int rc = 0;
+
+    mutex_lock(&n->lock);
+    if (!n->online || n->poisoned) {
+        rc = n->online ? -EIO : -ENODEV;
+        goto out;
+    }
+    dma_wmb();
+    spin_lock_irqsave(&a->irq_lock, flags);
+    if (dual)
+        spin_lock_nested(&b->irq_lock, SINGLE_DEPTH_NESTING);
+    configure(a, r->core, r->words, s->irq);
+    if (dual)
+        configure(b, 1, r[1].words, s[1].irq);
+    kick(a);
+    if (dual)
+        kick(b);
+    if (pair)
+        pair->post_start[r->core] = readl(a->regs + INT_STATUS) & IRQ_CLEAR_ALL;
+    if (dual) {
+        pair->post_start[1] = readl(b->regs + INT_STATUS) & IRQ_CLEAR_ALL;
+        spin_unlock(&b->irq_lock);
+    }
+    spin_unlock_irqrestore(&a->irq_lock, flags);
+out:
+    mutex_unlock(&n->lock);
+    return rc;
+}
+
+static int finish(struct onpu *n, struct onpu_run *r, u32 mask, struct onpu_pair *pair)
+{
+    struct onpu_core *c = &n->cores[r->core];
+    unsigned long flags, left;
+    int rc = 0;
 
     left = wait_for_completion_timeout(&c->done, msecs_to_jiffies(2000));
     spin_lock_irqsave(&c->irq_lock, flags);
     c->armed = false;
     r->irq = c->status;
-    spin_unlock_irqrestore(&c->irq_lock, flags);
-    r->elapsed_ns = ktime_get_ns() - start;
-    if (!left || !(r->irq & mask) || (r->irq & ~mask)) {
-        int rc;
-
-        /* Never recycle a possibly active mapping. Quarantine the device
-         * until removal; the four resets are shared by both NPU lanes. */
-        n->poisoned = true;
-        writel(0, base + INT_MASK);
-        rc = reset_control_assert(n->reset);
-        dev_err(n->dev, "job stopped: core=%u irq=%#x timeout=%d reset=%d\n",
-                r->core, r->irq, !left, rc);
-        return left ? -EIO : -ETIMEDOUT;
+    if (pair) {
+        pair->start_ns[r->core] = c->start_ns;
+        pair->irq_ns[r->core] = c->irq_ns;
     }
+    spin_unlock_irqrestore(&c->irq_lock, flags);
+    r->elapsed_ns = ktime_get_ns() - c->start_ns;
+    mutex_lock(&n->lock);
+    if (n->poisoned) {
+        rc = -EIO;
+    } else if (!left || !(r->irq & mask) || (r->irq & ~mask)) {
+        int reset;
+
+        /* Both lanes share reset lines. Block all subsequent launches,
+         * abort the peer wait and retain both DMA mappings until removal. */
+        n->poisoned = true;
+        writel(0, n->cores[0].regs + INT_MASK);
+        writel(0, n->cores[1].regs + INT_MASK);
+        reset = reset_control_assert(n->reset);
+        complete_all(&n->cores[1 - r->core].done);
+        dev_err(n->dev, "job stopped: core=%u irq=%#x timeout=%d reset=%d\n",
+                r->core, r->irq, !left, reset);
+        rc = left ? -EIO : -ETIMEDOUT;
+    } else {
+        c->completed++;
+    }
+    mutex_unlock(&n->lock);
+    return rc;
+}
+
+static int dispatch(struct onpu *n, struct onpu_run *r, struct onpu_pair *pair,
+                    struct layout *s, unsigned int count)
+{
+    bool dual = pair && !pair->serial;
+    unsigned int i;
+    int rc, other;
+
+    mutex_lock(&n->lock);
+    rc = !n->online ? -ENODEV : n->poisoned ? -EIO : 0;
+    mutex_unlock(&n->lock);
+    if (rc)
+        return rc;
+    for (i = 0; i < count; i++) {
+        rc = prepare(n, &r[i], &s[i]);
+        if (rc)
+            return rc;
+    }
+    rc = launch(n, r, s, dual, pair);
+    if (rc)
+        return rc;
+    rc = finish(n, r, s->irq, pair);
+    if (pair) {
+        if (!dual) {
+            if (rc)
+                return rc;
+            rc = launch(n, r + 1, s + 1, false, pair);
+            if (rc)
+                return rc;
+        }
+        other = finish(n, r + 1, s[1].irq, pair);
+        if (!rc)
+            rc = other;
+    }
+    if (rc)
+        return rc;
     dma_rmb();
-    c->completed++;
+    for (i = 0; i < count; i++) {
+        void *y = n->cores[r[i].core].buf[BUF_Y].cpu;
+
+        if (copy_to_user(u64_to_user_ptr(r[i].y), y, s[i].y))
+            return -EFAULT;
+    }
     return 0;
 }
 
-int onpu_run_job(struct onpu *n, struct onpu_run *r)
+/* Lock order: lane 0, lane 1, device, IRQ 0, IRQ 1. Independent FP16
+ * submits take just their own lane. Other operations remain exclusive. */
+int onpu_run_jobs(struct onpu *n, struct onpu_run *r, struct onpu_pair *pair)
 {
-    struct layout s = {};
-    int rc;
+    struct layout s[ONPU_CORES] = {};
+    unsigned int count = pair ? 2 : 1;
+    bool both = pair || r->op != ONPU_FP16;
+    struct mutex *first;
+    int rc, i;
 
-    if (n->poisoned)
-        return -EIO;
-    rc = validate(r, &s);
-    if (rc)
-        return rc;
-    rc = prepare(n, r, &s);
-    if (rc)
-        return rc;
-    rc = execute(n, r, s.irq);
-    if (rc)
-        return rc;
-    if (copy_to_user(u64_to_user_ptr(r->y), n->buf[BUF_Y].cpu, s.y))
-        return -EFAULT;
-    return 0;
+    if (pair && (pair->reserved || pair->serial > 1))
+        return -EINVAL;
+    for (i = 0; i < count; i++) {
+        if (pair && (r[i].core != i || r[i].op != ONPU_FP16 ||
+                     pair->start_ns[i] || pair->irq_ns[i] || pair->post_start[i]))
+            return -EINVAL;
+        rc = validate(&r[i], &s[i]);
+        if (rc)
+            return rc;
+    }
+    first = &n->cores[both ? 0 : r->core].lane;
+    if (mutex_lock_interruptible(first))
+        return -ERESTARTSYS;
+    if (both && mutex_lock_interruptible_nested(&n->cores[1].lane, SINGLE_DEPTH_NESTING)) {
+        mutex_unlock(first);
+        return -ERESTARTSYS;
+    }
+    rc = dispatch(n, r, pair, s, count);
+    if (both)
+        mutex_unlock(&n->cores[1].lane);
+    mutex_unlock(first);
+    return rc;
 }

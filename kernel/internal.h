@@ -24,7 +24,18 @@
 #define PC_DMA_BASE     0x0034
 #define IRQ_CLEAR_ALL   0x1ffff
 
+struct onpu_buffer {
+    void *cpu;
+    dma_addr_t dma;
+    size_t bytes;
+};
+
+enum onpu_buffer_id { BUF_CMD, BUF_X, BUF_W, BUF_Y, BUF_COEF, BUF_COUNT };
+
 struct onpu_core {
+    struct mutex lane;
+    struct onpu_buffer buf[BUF_COUNT];
+    u64 start_ns, irq_ns;
     void __iomem *regs;
     void __iomem *core_cfg;
     int irq;
@@ -36,22 +47,13 @@ struct onpu_core {
     u64 completed;
 };
 
-struct onpu_buffer {
-    void *cpu;
-    dma_addr_t dma;
-    size_t bytes;
-};
-
-enum onpu_buffer_id { BUF_CMD, BUF_X, BUF_W, BUF_Y, BUF_COEF, BUF_COUNT };
-
 struct onpu {
     struct device *dev;
     struct miscdevice misc;
     struct kref refs;
-    struct mutex lock; /* serializes both lanes, buffer lifetime and removal */
+    struct mutex lock; /* device state, shared reset and PC programming only */
     bool online, poisoned;
     struct onpu_core cores[ONPU_CORES];
-    struct onpu_buffer buf[BUF_COUNT];
     struct clk_bulk_data *clks;
     int nclks;
     struct reset_control *reset;
@@ -62,6 +64,6 @@ struct onpu {
 };
 
 irqreturn_t onpu_interrupt(int irq, void *arg);
-int onpu_run_job(struct onpu *n, struct onpu_run *r);
+int onpu_run_jobs(struct onpu *n, struct onpu_run *r, struct onpu_pair *pair);
 void onpu_free_buffers(struct onpu *n);
 #endif

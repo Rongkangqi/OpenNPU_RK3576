@@ -7,7 +7,7 @@ OPEN = src/dma.c $(subst src/bsp.c,src/open.c,$(LIBSRC))
 
 .PHONY: all open
 all: bin/a1 bin/liba1.so bin/compute bin/inspect open
-open: bin/a1-open bin/liba1-open.so bin/compute-open bin/open-abi bin/open-pair bin/open-dma bin/open-import bin/open-quant bin/a1-graph
+open: bin/a1-open bin/liba1-open.so bin/compute-open bin/open-abi bin/open-pair bin/open-dma bin/open-import bin/open-quant bin/a1-graph bin/a1-onnx
 
 bin:
 	mkdir -p bin
@@ -43,6 +43,9 @@ bin/open-quant: tests/open-quant.c src/dma.c src/open.c $(HEADERS) | bin
 
 bin/open-import: tests/open-import.c src/dma.c src/open.c $(HEADERS) | bin
 	$(CC) $(CFLAGS) -DA1_OPEN -Isrc tests/open-import.c src/dma.c src/open.c -o $@
+
+bin/a1-onnx: $(OPEN) src/onnx.c $(HEADERS) | bin
+	$(CC) $(CFLAGS) -DA1_OPEN -Isrc $(OPEN) src/onnx.c -o $@ -lm -pthread
 
 bin/a1-graph: $(OPEN) src/runner.c $(HEADERS) | bin
 	$(CC) $(CFLAGS) -DA1_OPEN -Isrc $(OPEN) src/runner.c -o $@ -lm -pthread

@@ -2,6 +2,8 @@
 
 [导入器](../python/opennpu/onnx_import.py) · [命令行](../python/opennpu/onnx_cli.py) · [板端执行器](../src/runner.c) · [真机对照](../tests/onnx-board.log)
 
+**后续课程**　[第二十三阶段](standalone.md)已提供直接解析 .onnx 的 ARM64 程序，可在支持的算子范围内脱离电脑执行。本页说明第二十阶段的主机工具。
+
 ## 1. 怎么选执行方式
 
 | 用法 | 适合的模型 | 主机工作 | 板端工作 |

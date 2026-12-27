@@ -30,7 +30,7 @@ def main():
         return subprocess.check_output(adb+["shell", command], encoding="ascii").strip()
 
     if args.open:
-        programs = ["a1-open", "compute-open", "open-abi", "open-pair", "open-dma", "open-import", "open-quant", "a1-graph"]
+        programs = ["a1-open", "compute-open", "open-abi", "open-pair", "open-dma", "open-import", "open-quant", "a1-graph", "a1-onnx"]
         extra = ["liba1-open.so", "opennpu_rk3576.ko"]
         script = "open-run.sh"
         dt = "/sys/bus/platform/devices/27700000.npu"
@@ -41,8 +41,9 @@ def main():
         dt = "/sys/class/drm/card1/device"
     files = [root/"bin"/name for name in programs+extra] + [root/"tests"/script]
     if args.open:
+        files.extend(root/"examples"/name for name in ("digits-run.sh", "digits.onnx", "digits.0.f32"))
         files.extend(root/"tests"/name for name in ("pair-run.sh", "fast-run.sh", "extended-run.sh", "people-run.sh",
-                                                        "next-run.sh", "vision-run.sh"))
+                                                        "next-run.sh", "vision-run.sh", "board-run.sh", "standalone-run.sh"))
     if args.models:
         files += [args.models/name for name in ("yolo.weights", "dog.rgb", "qwen.bin", "zh.txt", "prompt.txt")]
         if args.open:
@@ -74,6 +75,7 @@ def main():
     if args.open:
         print("insmod ./opennpu_rk3576.ko")
         print("./a1-open probe")
+        print("sh digits-run.sh int8")
         print("./open-dma")
         print("./open-import")
         print("./open-quant")

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Run on an otherwise idle board. Pin only the worker, do not alter clocks.
 set -eu
-export A1_MODE=auto A1_GQA=1 A1_PROOF=1
+# Preserve stage 21's W4 tile widths and per-core counts on newer binaries.
+export A1_MODE=auto A1_GQA=1 A1_PROOF=1 A1_W4_NARROW=1
 unset A1_YOLO8 A1_Q_SINGLE A1_SIDE A1_CONF A1_STRETCH
 zcat /proc/config.gz | grep -x '# CONFIG_ROCKCHIP_RKNPU is not set'
 sha256sum opennpu_rk3576.ko a1-open open-quant a1-graph yolo.weights bus.rgb q4.bin zh.txt prompt.txt

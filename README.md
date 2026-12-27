@@ -2,6 +2,13 @@
 
 在百问网 DshanPi A1 上学习如何直接驱动 RK3576 NPU。从第一笔矩阵乘法开始，拆开 122 个命令字，再读量化、卷积、双核调度、YOLO 检测和 Qwen 增量推理。可直接运行命令行实验，也能用 C 接口写自己的应用。
 
+**第二十三至二十五阶段已通过真机验证。** DshanPi A1 现在可以直接读取 ONNX，在板端 CPU 和双核 NPU 上执行，运行时无需电脑、Python 或 ONNX Runtime。支持的算子和形状见[板端教程](docs/standalone.md)。在已部署、模块已加载的板端目录执行 `sh digits-run.sh int8` 即可看到 100 张合成数字的预测。
+
+- [板端独立 ONNX](docs/standalone.md) · 经串口启动 7 个模型 × 3 种精度，42 个输出文件与 CPU 参考对照通过。[模型](examples/digits.onnx)和[输入](examples/digits.0.f32)可直接使用。
+- [NPU 算子映射](docs/native.md) · 用直接卷积实现受限的深度卷积、残差加减和平均池化，并接入原生 ReLU 和最大池化。
+- [同为双核的新旧版对照](docs/speed.md) · 44 对实测中，三张图片的 INT8 YOLO 加速比 1.220–1.271×，INT4 Qwen 中文和英文分别为 1.108× 和 1.116×。此处使用专用 C 推理程序。
+- 在电脑运行 `python tests/board-check.py`，无需连接开发板即可复核[板上执行记录](tests/standalone.log)、[参考误差](tests/standalone-compare.log)和[88 次计时](tests/board-speed.log)。
+
 **第二十至二十二阶段已在 DshanPi A1 上完成真机测试。** 首次使用建议从 [ONNX 中文教程](docs/onnx.md) 的七段数字模型开始。板端需加载本次更新的独立驱动。主机可直接运行 `python tests/next-check.py` 复核[量化](tests/next.log)、[模型](tests/onnx-board.log)、[实时采集](tests/vision.log)和[回放](tests/replay.log)记录。
 
 - [ONNX 导入](docs/onnx.md) · 支持二维静态图独立编译，或用 Python 执行混合图，把 Conv2D、Gemm 和 MatMul 的矩阵计算交给 NPU。5 个模型 × 3 种精度与 ONNX Runtime CPU 对照通过。
@@ -61,6 +68,9 @@
 | 第二十阶段 | [ONNX 独立编译和混合推理](docs/onnx.md) | [15 组板测](tests/onnx-board.log) |
 | 第二十一阶段 | [INT8、INT4 双核调度](docs/quant-dual.md) | [矩阵和模型](tests/next.log) |
 | 第二十二阶段 | [相机速度和精度](docs/vision.md) | [600 帧实拍](tests/vision.log) · [可重复回放](tests/replay.log) |
+| 第二十三阶段 | [板端独立运行 ONNX](docs/standalone.md) | [串口演示](tests/board-serial.log) · [21 组板测](tests/standalone.log) |
+| 第二十四阶段 | [将 ONNX 算子映射到 NPU](docs/native.md) | [逐层对照](tests/standalone-compare.log) |
+| 第二十五阶段 | [INT8 YOLO 与 INT4 Qwen 双核优化](docs/speed.md) | [88 次推理](tests/board-speed.log) |
 
 先在板上运行 `A1_DUMP=1 A1_TRACE=1 ./a1 smoke` 查看提交前的命令字。在电脑上运行 `python tools/commands.py --archive` 复核 732 个命令字和中文表格。表中“待”表示位义尚未独立证实。
 

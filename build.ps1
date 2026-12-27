@@ -35,5 +35,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "DMA-BUF test compilation failed" }
     & $compiler @flags -DA1_OPEN @independent src/runner.c -lm -pthread -o bin/a1-graph
     if ($LASTEXITCODE -ne 0) { throw "Graph runner compilation failed" }
-    Get-FileHash bin/open-quant,bin/a1-graph,bin/open-import,bin/a1,bin/liba1.so,bin/compute,bin/inspect,bin/a1-open,bin/liba1-open.so,bin/compute-open,bin/open-abi,bin/open-pair,bin/open-dma -Algorithm SHA256
+    & $compiler @flags -DA1_OPEN @independent src/onnx.c -lm -pthread -o bin/a1-onnx
+    if ($LASTEXITCODE -ne 0) { throw "Standalone ONNX build failed" }
+    Get-FileHash bin/a1-onnx,bin/open-quant,bin/a1-graph,bin/open-import,bin/a1,bin/liba1.so,bin/compute,bin/inspect,bin/a1-open,bin/liba1-open.so,bin/compute-open,bin/open-abi,bin/open-pair,bin/open-dma -Algorithm SHA256
 } finally { Pop-Location }

@@ -2,6 +2,8 @@
 
 [量化调度](../src/quant_dma.h) · [寄存器程序](../src/program.h) · [内核](../kernel/jobs.c) · [原始板测](../tests/next.log) · [复核代码](../tests/next-check.py)
 
+**后续课程**　[第二十五阶段](speed.md)更新了 YOLO 的窗口整理及 Qwen 的输出分块。本章保留最初的同精度单核与双核对照。使用新版复现旧任务计数时请设置 A1_W4_NARROW=1，next-run.sh 已加上此设置。
+
 ## 1. 在板上观察两次提交
 
 平台为 DshanPi A1、Linux 6.1.75、独立模块 opennpu_rk3576.ko。按[实验手册](kernel-lab.md)编译本次模块及应用。即使旧模块的 `probe` 同样显示 ABI 1，也需要更新模块才能使用新增 ioctl。保留原有编号和数据结构，向后兼容原程序。若出厂 RKNPU 正在占用设备，请按手册从启动阶段禁用，勿在线解绑。

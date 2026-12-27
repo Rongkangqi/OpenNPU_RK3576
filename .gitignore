@@ -20,3 +20,6 @@ dog.jpg
 *.yuyv
 *.npz
 *.onnx
+!examples/digits.onnx
+*.f32
+!examples/digits.0.f32

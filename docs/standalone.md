@@ -2,6 +2,8 @@
 
 [模型读取](../src/onnx.c) · [Protobuf 字段](../src/onnx_wire.h) · [算子实现](../src/onnx_ops.h) · [串口演示](../tests/board-serial.log) · [完整日志](../tests/standalone.log)
 
+后续版本加入[计算图编译与复用](compile26.md)、[归一化实验](norm27.md)和[检测图算子](yolo29.md)。复现本课未融合计划时设置 A1_RAW=1，当前构建的对照见[新日志](../tests/standalone31.log)。
+
 ## 1. 先看一遍完整推理
 
 本课运行的是板上 ARM64 程序 `./a1-onnx`。模型、输入、计算图和所有中间数据都在开发板。使用电脑的时机是编译、复制文件、查看串口和事后复核。执行期间没有网络请求、ADB 子进程、主机计算或 Python 依赖。板端 CPU 负责读图、排布数据和一部分算子，矩阵与满足条件的空间算子提交到 `/dev/opennpu0`。

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Standalone ARM64 ONNX executor. One trusted local model per process.
 #include "a1.h"
+#include "inference.h"
 #include "quant.h"
 #include "spatial.h"
 #include <stdio.h>
@@ -27,14 +28,30 @@ static Tensor values[MAX_VALUES];
 static int nvalues,bits,dispatches;
 static size_t live,peak;
 static const char *route;
+// Exact size matching avoids fragmentation within a slot. Never alias
+// graph outputs or still-live skip connections. Keep at most 32 MiB cached.
+static struct {float *p;size_t n;} pool[64];
+static size_t cached,hits,allocs,reused;
+static int raw_plan;
 static float *reserve(size_t n){
     check(n&&n<=LIMIT&&live+n<=8*LIMIT,"tensor memory limit");
-    float *p=calloc(n,sizeof(float));
+    float *p=NULL;
+    if(!raw_plan)for(int i=0;i<64;i++)if(pool[i].p&&pool[i].n==n){
+        p=pool[i].p;pool[i].p=NULL;cached-=n;hits++;reused+=n;
+        memset(p,0,n*4);break;
+    }
+    if(!p){p=calloc(n,sizeof(float));allocs++;}
     check(p!=NULL,"allocation");
     live+=n;if(live>peak)peak=live;
     return p;
 }
-static void release(float *p,int n){free(p);live-=n;}
+static void release(float *p,int n){
+    live-=n;
+    if(!raw_plan&&cached+n<=8388608)for(int i=0;i<64;i++)if(!pool[i].p){
+        pool[i].p=p;pool[i].n=n;cached+=n;return;
+    }
+    free(p);
+}
 static int product(const int *dims,int rank){
     int n=1;
     for(int i=0;i<rank;i++){
@@ -146,20 +163,17 @@ static void signature(Tensor *t,Bytes value,int count,int input){
 
 #include "onnx_ops.h"
 
-static void execute(Bytes node){
-    Bytes op=data(node,4);
-    Tensor *args[3]={0};
-    int n=0;
-    EACH(f,node)if(f.id==1){
-        check(n<3,"too many inputs");
-        if(f.data.size)args[n]=require(f.data);
-        n++;
-    }
-    check(op.size&&op.size<=64&&!data(node,7).size&&!data(node,8).size,"unsupported domain or op");
-    for(int i=0;i<n;i++)if(args[i]&&args[i]->shape_vector)
+#include "schedule.h"
+#include "detect.h"
+static void execute(Step *s){
+    Bytes node=s->node,op=s->op;
+    Tensor **args=s->in;
+    int n=s->n;
+    for(int i=0;i<n;i++)if(args[i])check(args[i]->p!=NULL,"unavailable input");
+    for(int i=0;i<n;i++)if(args[i]&&args[i]->shape_vector&&!is(op,"Slice"))
         check(i==1&&is(op,"Reshape"),"INT64 only allowed in Reshape");
     check((n>0&&args[0])||is(op,"Constant"),"operator input");
-    Tensor *y=lookup(data(node,2),0);
+    Tensor *y=s->out;
     check(y&&!y->p,"missing output");
     Tensor *x=args[0],*w=args[1];
     route="cpu";
@@ -180,6 +194,21 @@ static void execute(Bytes node){
         if(unknown>=0)d[unknown]=x->count/product(d,w->count);
         check(product(d,w->count)==x->count,"Reshape element count");
         shape(y,w->count,d);memcpy(y->p,x->p,x->count*4);
+    }else if(is(op,"Slice")||is(op,"Concat")||is(op,"Resize")){
+        channels(s);
+    }else if(is(op,"LayerNormalization")||(is(op,"Softmax")&&getenv("A1_NORM"))){
+        int layer=is(op,"LayerNormalization");
+        allow(node,layer?"axis epsilon stash_type":"axis");
+        int axis=integer(node,"axis",-1);
+        check(x->rank>0&&(axis==-1||axis==x->rank-1)&&integer(node,"stash_type",1)==1,"normalization axis");
+        int c=x->dim[x->rank-1];
+        check(layer?(n>=2&&n<=3&&w&&w->rank==1&&w->count==c&&
+              (!args[2]||(args[2]->rank==1&&args[2]->count==c))):n==1,"normalization inputs");
+        shape(y,x->rank,x->dim);
+        int calls=a1_normalize(layer?A1N_LAYER:A1N_SOFTMAX,x->count/c,c,real(node,"epsilon",1e-5f),
+            x->p,w?w->p:NULL,args[2]?args[2]->p:NULL,y->p);
+        check(calls>0,"normalization failed");
+        dispatches+=calls;route="npu-reduction";
     }else if(is(op,"Conv")||is(op,"Gemm")){
         check(n>=2&&w,"need weights");
         if(is(op,"Conv"))convolution(node,x,w,args[2],y);
@@ -194,6 +223,10 @@ static void execute(Bytes node){
             pooling(node,op,x,y);
         else unary(node,op,x,y);
     }
+    if(s->activation)for(int i=0;i<y->count;i++){
+        float z=y->p[i];
+        y->p[i]=s->activation==1?fmaxf(0,z):z*(1/(1+expf(-z)));
+    }
     finite_tensor(y);
     printf("NODE %.*s %s calls=%d elements=%d\n",(int)op.size,op.p,route,dispatches-before,y->count);
     for(int i=0;i<n;i++)if(args[i]&&!--args[i]->uses){
@@ -204,6 +237,7 @@ int main(int argc,char **argv){
     if(argc<5)fail("usage: a1-onnx fp16|int8|int4 model.onnx NEW_DIR input0.f32 [input1.f32 ...]");
     bits=!strcmp(argv[1],"fp16")?16:!strcmp(argv[1],"int8")?8:!strcmp(argv[1],"int4")?4:0;
     check(bits,"invalid precision");
+    raw_plan=getenv("A1_RAW")!=NULL;
     Bytes model=read_file(argv[2],256u<<20);
     uint64_t opset=number(data(model,8),2);
     check(!data(data(model,8),1).size&&opset>=13&&opset<=21&&
@@ -239,13 +273,16 @@ int main(int argc,char **argv){
         check(t&&++outputs<=32,"invalid output");t->uses++;
     }
     check(nodes&&outputs,"empty graph");
-    EACH(f,graph)if(f.id==1)execute(f.data);
+    int steps=compile_steps(graph);
+    for(int i=0;i<steps;i++)execute(plan+i);
+    printf("PLAN nodes=%d steps=%d allocs=%zu reuse=%zu reused_bytes=%zu\n",nodes,steps,allocs,hits,4*reused);
     check(dispatches>0,"no NPU operations");
     EACH(f,graph)if(f.id==12){
         Tensor *t=require(data(f.data,1));
         check(!t->shape_vector,"output must be FP32");
         signature(t,f.data,t->count,0);
     }
+    if(getenv("A1_DETECT"))detect_heads(graph,outputs);
     check(!mkdir(argv[3],0700),"output directory must be new");
     int index=0;
     EACH(f,graph)if(f.id==12){
@@ -271,6 +308,7 @@ int main(int argc,char **argv){
     }
     printf("ONNX_PASS bits=%d nodes=%d calls=%d peak_tensor_bytes=%zu\n",bits,nodes,dispatches,peak*4);
     for(int i=0;i<nvalues;i++)free(values[i].p);
+    for(int i=0;i<64;i++)free(pool[i].p);
     free((void*)model.p);
     return 0;
 }

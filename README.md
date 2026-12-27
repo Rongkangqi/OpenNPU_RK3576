@@ -2,6 +2,12 @@
 
 在百问网 DshanPi A1 上学习如何直接驱动 RK3576 NPU。从第一笔矩阵乘法开始，拆开 122 个命令字，再读量化、卷积、双核调度、YOLO 检测和 Qwen 增量推理。可直接运行命令行实验，也能用 C 接口写自己的应用。
 
+**第二十六至三十一阶段已在 DshanPi A1 真机验证。** 提供 ONNX 编译与融合、NPU 归约实验、异步矩阵队列、YOLOv8n/YOLO11n 检测和 Qwen 多轮对话。快速入门见 [C、C++、Python SDK](docs/sdk31.md)。在主机执行 `python tests/stages-check.py` 可以复核归档。
+
+- [编译器](docs/compile26.md)把 YOLO11n 的 310 个板端节点合成 156 步。两种模型在三张图上与 ONNX Runtime CPU 的匹配框最低 IoU 为 0.998552，详见[检测实验](docs/yolo29.md)。
+- [Qwen 板端聊天](docs/chat30.md)支持 UTF-8 分词、增量 KV 与重置。实测第二轮只需预填充 15 个新 token，完整重算需要 36 个，回答的 token 完全一致。
+- [Softmax、LayerNorm、RMSNorm](docs/norm27.md)使用 NPU 进行归约，指数、开方和最终缩放等仍在 CPU。[异步队列](docs/queue28.md)深度 3 的矩阵实验相对深度 1 达到 1.093× 吞吐量。
+
 **第二十三至二十五阶段已通过真机验证。** DshanPi A1 现在可以直接读取 ONNX，在板端 CPU 和双核 NPU 上执行，运行时无需电脑、Python 或 ONNX Runtime。支持的算子和形状见[板端教程](docs/standalone.md)。在已部署、模块已加载的板端目录执行 `sh digits-run.sh int8` 即可看到 100 张合成数字的预测。
 
 - [板端独立 ONNX](docs/standalone.md) · 经串口启动 7 个模型 × 3 种精度，42 个输出文件与 CPU 参考对照通过。[模型](examples/digits.onnx)和[输入](examples/digits.0.f32)可直接使用。
@@ -71,6 +77,12 @@
 | 第二十三阶段 | [板端独立运行 ONNX](docs/standalone.md) | [串口演示](tests/board-serial.log) · [21 组板测](tests/standalone.log) |
 | 第二十四阶段 | [将 ONNX 算子映射到 NPU](docs/native.md) | [逐层对照](tests/standalone-compare.log) |
 | 第二十五阶段 | [INT8 YOLO 与 INT4 Qwen 双核优化](docs/speed.md) | [88 次推理](tests/board-speed.log) |
+| 第二十六阶段 | [ONNX 编译、算子融合、缓存复用](docs/compile26.md) | [21 组回归](tests/standalone31.log) |
+| 第二十七阶段 | [三种归一化的 NPU 归约研究](docs/norm27.md) | [九组数值测试](tests/sdk.log) |
+| 第二十八阶段 | [异步提交与流水线](docs/queue28.md) | [384 帧对照](tests/sdk.log) |
+| 第二十九阶段 | [YOLOv8n 和 YOLO11n](docs/yolo29.md) | [三幅图、八次推理](tests/heads31.log) · [CPU 对照](tests/heads-compare.log) |
+| 第三十阶段 | [Qwen 分词与多轮对话](docs/chat30.md) | [缓存与重算](tests/chat.log) · [分词](tests/tokens.log) |
+| 第三十一阶段 | [C、C++ 与 Python 推理 SDK](docs/sdk31.md) | [C++](tests/sdk.log) · [Python](tests/device.log) |
 
 先在板上运行 `A1_DUMP=1 A1_TRACE=1 ./a1 smoke` 查看提交前的命令字。在电脑上运行 `python tools/commands.py --archive` 复核 732 个命令字和中文表格。表中“待”表示位义尚未独立证实。
 

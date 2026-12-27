@@ -34,6 +34,9 @@ int yolo_demo(const char *,const char *);
 int qwen_demo(const char *,const char *,const char *);
 int main(int argc,char **argv){
 #ifdef A1_OPEN
+    int chat_main(const char *,const char *,const char *);
+    if(argc==5&&!strcmp(argv[1],"chat"))return chat_main(argv[2],argv[3],argv[4]);
+    if(argc==3&&!strcmp(argv[1],"tokenize"))return chat_main(NULL,argv[2],NULL);
     int gqa_test(void);
     if(argc==2&&!strcmp(argv[1],"gqa"))return gqa_test();
     int camera_demo(const char *,const char *,const char *,int);
@@ -66,5 +69,5 @@ int main(int argc,char **argv){
     if(argc==2 && !strcmp(argv[1],"test")){
         return test(64,64,64,1)||test(1,768,768,2)||test(13,37,19,3)||test(173,768,80,4);
     }
-    puts("a1 probe | smoke | test | split | digits | lm | fir | int8 | tensor | spatial | dual | int4\nIndependent backend also supports gqa and camera WEIGHTS DEVICE FRAMES | replay WEIGHTS CLIP FRAMES\n | yolo WEIGHTS RGB | qwen MODEL IDS STEPS");return 2;
+    puts("a1 probe | smoke | test | split | digits | lm | fir | int8 | tensor | spatial | dual | int4\nIndependent backend also supports chat Q4 BPE STEPS | tokenize BPE | gqa and camera WEIGHTS DEVICE FRAMES | replay WEIGHTS CLIP FRAMES\n | yolo WEIGHTS RGB | qwen MODEL IDS STEPS");return 2;
 }

@@ -19,6 +19,8 @@ tokenizer.json
 dog.jpg
 *.yuyv
 *.npz
+*.pt
+*.bpe
 *.onnx
 !examples/digits.onnx
 *.f32

@@ -1,0 +1,26 @@
+ONNX 1.17.0 ORT 1.19.2 provider=CPUExecutionProvider
+DIGITS fp16 100
+RESULT digits fp16 outputs=1 elements=1000 rel=0.00020391 max=0.00682926
+DIGITS int8 100
+RESULT digits int8 outputs=1 elements=1000 rel=0.00482954 max=0.13127995
+DIGITS int4 100
+RESULT digits int4 outputs=1 elements=1000 rel=0.05525771 max=1.48642588
+RESULT mlp fp16 outputs=1 elements=1024 rel=0.00024186 max=0.00001524
+RESULT mlp int8 outputs=1 elements=1024 rel=0.00807979 max=0.00065616
+RESULT mlp int4 outputs=1 elements=1024 rel=0.11513733 max=0.01561220
+RESULT cnn fp16 outputs=1 elements=256 rel=0.00000000 max=0.00000000
+RESULT cnn int8 outputs=1 elements=256 rel=0.00409143 max=0.00179423
+RESULT cnn int4 outputs=1 elements=256 rel=0.00000005 max=0.00000003
+RESULT batch fp16 outputs=2 elements=1536 rel=0.00000001 max=0.00000001
+RESULT batch int8 outputs=2 elements=1536 rel=0.00000001 max=0.00000001
+RESULT batch int4 outputs=2 elements=1536 rel=0.00000005 max=0.00000006
+RESULT wide fp16 outputs=1 elements=645 rel=0.00000000 max=0.00000000
+RESULT wide int8 outputs=1 elements=645 rel=0.00000000 max=0.00000000
+RESULT wide int4 outputs=1 elements=645 rel=0.00000006 max=0.00000048
+RESULT residual fp16 outputs=7 elements=4432 rel=0.00000000 max=0.00000000
+RESULT residual int8 outputs=7 elements=4432 rel=0.00011459 max=0.03395653
+RESULT residual int4 outputs=7 elements=4432 rel=0.05361777 max=1.57143021
+RESULT layout fp16 outputs=1 elements=15 rel=0.00000008 max=0.00000006
+RESULT layout int8 outputs=1 elements=15 rel=0.00000008 max=0.00000006
+RESULT layout int4 outputs=1 elements=15 rel=0.00000008 max=0.00000006
+STANDALONE_COMPARE_PASS

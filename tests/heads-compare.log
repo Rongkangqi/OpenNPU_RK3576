@@ -1,0 +1,13 @@
+SOURCE yolov8n f184d46b74760133927c4ff71b139618a54b6c1ca711ea9669b8efa13c7d2505
+HEAD yolov8n bus optimized boxes=5 min_iou=0.999715 rel=0.0002735
+HEAD yolov8n bus raw boxes=5 min_iou=0.999715 rel=0.0002735
+PLAN yolov8n max_abs 0.0
+HEAD yolov8n dog optimized boxes=3 min_iou=0.999610 rel=0.0003395
+HEAD yolov8n zidane optimized boxes=2 min_iou=0.999760 rel=0.0003355
+SOURCE yolo11n 0fa70cb6dfc614e5e15d610a3d5dd67c92ca1478bcb89e12a63bcb07bbd84d35
+HEAD yolo11n bus optimized boxes=5 min_iou=0.999389 rel=0.0003083
+HEAD yolo11n bus raw boxes=5 min_iou=0.999389 rel=0.0003101
+PLAN yolo11n max_abs 0.015874863
+HEAD yolo11n dog optimized boxes=4 min_iou=0.999603 rel=0.0004313
+HEAD yolo11n zidane optimized boxes=3 min_iou=0.998552 rel=0.0003820
+HEADS_COMPARE_PASS

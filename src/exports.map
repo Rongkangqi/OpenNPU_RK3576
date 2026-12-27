@@ -4,6 +4,6 @@ A1_1 {
         a1_conv8; a1_relu8; a1_maxpool8;
         a1_view; a1_reshape; a1_swap_axes; a1_copy;
         a1_unary; a1_binary; a1_matmul;
-        a1_plan_*; a1_graph_*;
+        a1_infer_files; a1_normalize; a1q_*; a1_plan_*; a1_graph_*;
     local: *;
 };

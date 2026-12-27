@@ -1,0 +1,405 @@
+1dfe18a776794bd69dd3e11298a6623e23d44dc73030beb7f86eafeaf8c888e5  a1-onnx
+bc1aa8ec7ee3222aa4daaaf7daa9c1c8ae8ade970cff8fc4683c3aa1b833170e  opennpu_rk3576.ko
+e63796d0de498e1641b8ae6311e2e1204162b9fb3044a40fe3d5202777f7d8f0  bad-weight.onnx
+760d7d5d449681e946135d0bb332a41e3dfc5b2b341a064751d6155ebd802f34  batch.onnx
+98400c9ca7418c354c03e8b90b8d0ff73a7301bb7048e0f6f3b6674642aa45ed  cnn.onnx
+2c922edb73225cf3d483fecd2cc31774686855ef9fa39beffbcd7a42bbbe93a0  digits.onnx
+9a2e376383b103fcc76327a8108884cb7e74e7551ece27597f6e6b1dfcb5e8c6  layout.onnx
+5ce75cc0dde4299f20fab6189f5a94f5f6567ac4694959a4d9e8df95250255f5  mlp.onnx
+17242fd2848a4ce4bbd0897987aaebafe23f79dedab4677d59a8ee57824b8e0c  residual.onnx
+c2b1c19eaedef3b2abf6848557ac064cafb788a13789b1d92381a3714d1df8fc  short.onnx
+c2b63a69c1474fc7f39ac5203abe796d4f4d87343e3a8c88a911f1e405f689ad  unsupported.onnx
+0a37349b2d52e6923d3a37e0d8246764e4f6453995e72b2fe946581dca1ae464  wide.onnx
+2f05d4b689d270cafb02285f35f44866f7dc8a2d368a3f9d1124373eeab31fb1  bad-input.f32
+c2475916b825cacd15d1b739eb87dc90a7138852f2acf9c096104bac1ba44f51  batch.0.f32
+0cc58f335966afb77dcbc06a1bbc3031102f738bc2493794067dc1974952c511  batch.1.f32
+ae47f6f997957738f0c682e877bdf89741d7d472a7541b5c395ac2185a813380  cnn.0.f32
+f55bb92a3182bd69c2de2a3a1f3b80c4e65ea53b2fdb9e7fdd32a186f871f130  digits.0.f32
+108174b67c4cd71c06a2e6f3acec063ef2b53764a9d1614806a5a5a5733af8e0  layout.0.f32
+f7a4dded320053501306584400af814fbb6764bba4889f3ff98875fd63ca23f4  mlp.0.f32
+ce09240372a9960046109bf4ae9b6f8e93123c4fb7e88a8cb20bf83a5c178d03  residual.0.f32
+54a7f81a4869fa1e236739943e86021459c698431ed06d7eb0b4f0a8398998dd  residual.1.f32
+eae7dba0f587dcd3266c2222b98758fa3c9bd5d30637b8561b22a7abeaa532f2  wide.0.f32
+BEGIN digits fp16
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4348186,1891682 poisoned=0
+ 47:          0          0          0          0          0          0          0    4348186     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1891682          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Conv npu-mm-fp16 calls=2 elements=14400
+NODE Flatten cpu calls=0 elements=14400
+NODE Gemm npu-mm-fp16 calls=1 elements=1000
+PLAN nodes=4 steps=3 allocs=11 reuse=0 reused_bytes=0
+OUTPUT 0 shape 100 10 elements=1000
+ONNX_PASS bits=16 nodes=4 calls=3 peak_tensor_bytes=195800
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4348189,1891685 poisoned=0
+ 47:          0          0          0          0          0          0          0    4348189     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1891685          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN digits int8
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4348189,1891685 poisoned=0
+ 47:          0          0          0          0          0          0          0    4348189     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1891685          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Conv npu-mm-w8 calls=2 elements=14400
+NODE Flatten cpu calls=0 elements=14400
+NODE Gemm npu-mm-w8 calls=1 elements=1000
+PLAN nodes=4 steps=3 allocs=11 reuse=0 reused_bytes=0
+OUTPUT 0 shape 100 10 elements=1000
+ONNX_PASS bits=8 nodes=4 calls=3 peak_tensor_bytes=195800
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4348194,1891690 poisoned=0
+ 47:          0          0          0          0          0          0          0    4348194     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1891690          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN digits int4
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4348194,1891690 poisoned=0
+ 47:          0          0          0          0          0          0          0    4348194     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1891690          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Conv npu-mm-w4 calls=2 elements=14400
+NODE Flatten cpu calls=0 elements=14400
+NODE Gemm npu-mm-w4 calls=1 elements=1000
+PLAN nodes=4 steps=3 allocs=11 reuse=0 reused_bytes=0
+OUTPUT 0 shape 100 10 elements=1000
+ONNX_PASS bits=4 nodes=4 calls=3 peak_tensor_bytes=195800
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350044,1893540 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350044     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893540          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN mlp fp16
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350044,1893540 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350044     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893540          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Gemm npu-mm-fp16 calls=1 elements=1024
+NODE MatMul npu-mm-fp16 calls=1 elements=1024
+NODE Softmax cpu calls=0 elements=1024
+PLAN nodes=4 steps=3 allocs=7 reuse=1 reused_bytes=4096
+OUTPUT 0 shape 8 128 elements=1024
+ONNX_PASS bits=16 nodes=4 calls=2 peak_tensor_bytes=171520
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350046,1893542 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350046     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893542          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN mlp int8
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350046,1893542 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350046     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893542          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Gemm npu-mm-w8 calls=1 elements=1024
+NODE MatMul npu-mm-w8 calls=1 elements=1024
+NODE Softmax cpu calls=0 elements=1024
+PLAN nodes=4 steps=3 allocs=7 reuse=1 reused_bytes=4096
+OUTPUT 0 shape 8 128 elements=1024
+ONNX_PASS bits=8 nodes=4 calls=2 peak_tensor_bytes=171520
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350048,1893544 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350048     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893544          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN mlp int4
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350048,1893544 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350048     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893544          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Gemm npu-mm-w4 calls=1 elements=1024
+NODE MatMul npu-mm-w4 calls=1 elements=1024
+NODE Softmax cpu calls=0 elements=1024
+PLAN nodes=4 steps=3 allocs=7 reuse=1 reused_bytes=4096
+OUTPUT 0 shape 8 128 elements=1024
+ONNX_PASS bits=4 nodes=4 calls=2 peak_tensor_bytes=171520
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350056,1893552 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350056     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893552          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN cnn fp16
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350056,1893552 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350056     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893552          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Conv npu-mm-fp16 calls=2 elements=512
+NODE MaxPool cpu calls=0 elements=128
+NODE GlobalAveragePool npu-mean-dot calls=1 elements=16
+NODE Flatten cpu calls=0 elements=16
+NODE Gemm npu-mm-fp16 calls=1 elements=256
+PLAN nodes=6 steps=5 allocs=13 reuse=2 reused_bytes=1056
+OUTPUT 0 shape 2 128 elements=256
+ONNX_PASS bits=16 nodes=6 calls=4 peak_tensor_bytes=70240
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350060,1893556 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350060     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893556          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN cnn int8
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350060,1893556 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350060     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893556          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Conv npu-mm-w8 calls=2 elements=512
+NODE MaxPool cpu calls=0 elements=128
+NODE GlobalAveragePool npu-mean-dot calls=1 elements=16
+NODE Flatten cpu calls=0 elements=16
+NODE Gemm npu-mm-w8 calls=1 elements=256
+PLAN nodes=6 steps=5 allocs=13 reuse=2 reused_bytes=1056
+OUTPUT 0 shape 2 128 elements=256
+ONNX_PASS bits=8 nodes=6 calls=4 peak_tensor_bytes=70240
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350064,1893560 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350064     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893560          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN cnn int4
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350064,1893560 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350064     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893560          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Conv npu-mm-w4 calls=2 elements=512
+NODE MaxPool cpu calls=0 elements=128
+NODE GlobalAveragePool npu-mean-dot calls=1 elements=16
+NODE Flatten cpu calls=0 elements=16
+NODE Gemm npu-mm-w4 calls=1 elements=256
+PLAN nodes=6 steps=5 allocs=13 reuse=2 reused_bytes=1056
+OUTPUT 0 shape 2 128 elements=256
+ONNX_PASS bits=4 nodes=6 calls=4 peak_tensor_bytes=70240
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350137,1893633 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350137     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893633          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN batch fp16
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350137,1893633 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350137     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893633          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE MatMul npu-mm-fp16 calls=2 elements=768
+NODE Softmax cpu calls=0 elements=768
+PLAN nodes=2 steps=2 allocs=4 reuse=0 reused_bytes=0
+OUTPUT 0 shape 2 3 128 elements=768
+OUTPUT 1 shape 2 3 128 elements=768
+ONNX_PASS bits=16 nodes=2 calls=2 peak_tensor_bytes=37376
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350139,1893635 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350139     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893635          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN batch int8
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350139,1893635 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350139     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893635          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE MatMul npu-mm-w8 calls=2 elements=768
+NODE Softmax cpu calls=0 elements=768
+PLAN nodes=2 steps=2 allocs=4 reuse=0 reused_bytes=0
+OUTPUT 0 shape 2 3 128 elements=768
+OUTPUT 1 shape 2 3 128 elements=768
+ONNX_PASS bits=8 nodes=2 calls=2 peak_tensor_bytes=37376
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350141,1893637 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350141     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893637          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN batch int4
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350141,1893637 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350141     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893637          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE MatMul npu-mm-w4 calls=2 elements=768
+NODE Softmax cpu calls=0 elements=768
+PLAN nodes=2 steps=2 allocs=4 reuse=0 reused_bytes=0
+OUTPUT 0 shape 2 3 128 elements=768
+OUTPUT 1 shape 2 3 128 elements=768
+ONNX_PASS bits=4 nodes=2 calls=2 peak_tensor_bytes=37376
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350145,1893641 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350145     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893641          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN wide fp16
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350145,1893641 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350145     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893641          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE MatMul npu-mm-fp16 calls=2 elements=645
+PLAN nodes=1 steps=1 allocs=6 reuse=0 reused_bytes=0
+OUTPUT 0 shape 5 129 elements=645
+ONNX_PASS bits=16 nodes=1 calls=2 peak_tensor_bytes=1175572
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350147,1893643 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350147     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893643          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN wide int8
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350147,1893643 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350147     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893643          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE MatMul npu-mm-w8 calls=2 elements=645
+PLAN nodes=1 steps=1 allocs=6 reuse=0 reused_bytes=0
+OUTPUT 0 shape 5 129 elements=645
+ONNX_PASS bits=8 nodes=1 calls=2 peak_tensor_bytes=1175572
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350151,1893647 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350151     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893647          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN wide int4
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350151,1893647 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350151     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893647          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE MatMul npu-mm-w4 calls=2 elements=645
+PLAN nodes=1 steps=1 allocs=6 reuse=0 reused_bytes=0
+OUTPUT 0 shape 5 129 elements=645
+ONNX_PASS bits=4 nodes=1 calls=2 peak_tensor_bytes=1175572
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350157,1893653 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350157     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893653          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN residual fp16
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350157,1893653 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350157     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893653          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Conv npu-mm-fp16 calls=8 elements=1024
+NODE Add cpu calls=0 elements=1024
+NODE Sub cpu calls=0 elements=1024
+NODE Relu cpu calls=0 elements=1024
+NODE MaxPool cpu calls=0 elements=256
+NODE AveragePool npu-mean-dot calls=1 elements=64
+NODE GlobalAveragePool npu-mean-dot calls=1 elements=16
+PLAN nodes=7 steps=7 allocs=13 reuse=4 reused_bytes=40976
+OUTPUT 0 shape 2 8 8 8 elements=1024
+OUTPUT 1 shape 2 8 8 8 elements=1024
+OUTPUT 2 shape 2 8 8 8 elements=1024
+OUTPUT 3 shape 2 8 8 8 elements=1024
+OUTPUT 4 shape 2 8 4 4 elements=256
+OUTPUT 5 shape 2 8 2 2 elements=64
+OUTPUT 6 shape 2 8 1 1 elements=16
+ONNX_PASS bits=16 nodes=7 calls=10 peak_tensor_bytes=50512
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350167,1893663 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350167     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893663          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN residual int8
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350167,1893663 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350167     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893663          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Conv npu-depthwise-conv8 calls=2 elements=1024
+NODE Add npu-add-conv8 calls=2 elements=1024
+NODE Sub npu-sub-conv8 calls=2 elements=1024
+NODE Relu npu-relu8 calls=2 elements=1024
+NODE MaxPool npu-maxpool8 calls=2 elements=256
+NODE AveragePool npu-mean-conv8 calls=2 elements=64
+NODE GlobalAveragePool npu-mean-dot calls=1 elements=16
+PLAN nodes=7 steps=7 allocs=10 reuse=2 reused_bytes=8192
+OUTPUT 0 shape 2 8 8 8 elements=1024
+OUTPUT 1 shape 2 8 8 8 elements=1024
+OUTPUT 2 shape 2 8 8 8 elements=1024
+OUTPUT 3 shape 2 8 8 8 elements=1024
+OUTPUT 4 shape 2 8 4 4 elements=256
+OUTPUT 5 shape 2 8 2 2 elements=64
+OUTPUT 6 shape 2 8 1 1 elements=16
+ONNX_PASS bits=8 nodes=7 calls=13 peak_tensor_bytes=50512
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350180,1893664 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350180     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893664          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN residual int4
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350180,1893664 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350180     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1893664          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Conv npu-mm-w4 calls=8 elements=1024
+NODE Add cpu calls=0 elements=1024
+NODE Sub cpu calls=0 elements=1024
+NODE Relu cpu calls=0 elements=1024
+NODE MaxPool cpu calls=0 elements=256
+NODE AveragePool npu-mean-dot calls=1 elements=64
+NODE GlobalAveragePool npu-mean-dot calls=1 elements=16
+PLAN nodes=7 steps=7 allocs=13 reuse=4 reused_bytes=40976
+OUTPUT 0 shape 2 8 8 8 elements=1024
+OUTPUT 1 shape 2 8 8 8 elements=1024
+OUTPUT 2 shape 2 8 8 8 elements=1024
+OUTPUT 3 shape 2 8 8 8 elements=1024
+OUTPUT 4 shape 2 8 4 4 elements=256
+OUTPUT 5 shape 2 8 2 2 elements=64
+OUTPUT 6 shape 2 8 1 1 elements=16
+ONNX_PASS bits=4 nodes=7 calls=10 peak_tensor_bytes=50512
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350732,1894216 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350732     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1894216          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN layout fp16
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350732,1894216 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350732     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1894216          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Transpose cpu calls=0 elements=144
+NODE Constant constant calls=0 elements=2
+NODE Reshape cpu calls=0 elements=144
+NODE MatMul npu-mm-fp16 calls=1 elements=15
+NODE Sigmoid cpu calls=0 elements=15
+PLAN nodes=5 steps=5 allocs=6 reuse=1 reused_bytes=576
+OUTPUT 0 shape 3 5 elements=15
+ONNX_PASS bits=16 nodes=5 calls=1 peak_tensor_bytes=2120
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350733,1894217 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350733     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1894217          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN layout int8
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350733,1894217 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350733     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1894217          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Transpose cpu calls=0 elements=144
+NODE Constant constant calls=0 elements=2
+NODE Reshape cpu calls=0 elements=144
+NODE MatMul npu-mm-w8 calls=1 elements=15
+NODE Sigmoid cpu calls=0 elements=15
+PLAN nodes=5 steps=5 allocs=6 reuse=1 reused_bytes=576
+OUTPUT 0 shape 3 5 elements=15
+ONNX_PASS bits=8 nodes=5 calls=1 peak_tensor_bytes=2120
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350734,1894217 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350734     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1894217          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN layout int4
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350734,1894217 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350734     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1894217          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+NODE Transpose cpu calls=0 elements=144
+NODE Constant constant calls=0 elements=2
+NODE Reshape cpu calls=0 elements=144
+NODE MatMul npu-mm-w4 calls=1 elements=15
+NODE Sigmoid cpu calls=0 elements=15
+PLAN nodes=5 steps=5 allocs=6 reuse=1 reused_bytes=576
+OUTPUT 0 shape 3 5 elements=15
+ONNX_PASS bits=4 nodes=5 calls=1 peak_tensor_bytes=2120
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350736,1894218 poisoned=0
+ 47:          0          0          0          0          0          0          0    4350736     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:    1894218          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+a1-onnx: truncated protobuf
+REJECT short digits.0
+a1-onnx: truncated protobuf
+REJECT bad-weight digits.0
+a1-onnx: input byte count
+REJECT digits bad-input
+a1-onnx: unsupported operator
+REJECT unsupported residual.0
+a1-onnx: missing input file
+REJECT batch batch.0
+STANDALONE_PASS

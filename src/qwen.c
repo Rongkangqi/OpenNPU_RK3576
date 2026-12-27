@@ -229,6 +229,9 @@ static int forward(const unsigned char *file,const int *ids,int start,int m){
     return next;
 }
 static size_t model_size;
+#ifdef A1_OPEN
+#include "chat.h"
+#endif
 static int generate(const unsigned char *file,int *ids,int count,int limit){
     printf("PROMPT");
     for(int i=0;i<count;i++)printf(" %d",ids[i]);

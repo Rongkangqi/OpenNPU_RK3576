@@ -257,11 +257,18 @@ static void convolution(Bytes node,Tensor *x,Tensor *w,Tensor *bias,Tensor *y){
        p[0]==1&&p[1]==1&&p[2]==1&&p[3]==1&&s[0]==1&&s[1]==1&&
        d[0]==1&&d[1]==1&&spatial_ok(x,128)&&depthwise(x,w,y))return;
     int rows=batch*out[2]*out[3],area=out[2]*out[3],k=depth*kh*kw,n=outputs/groups;
+    // For FP16 depthwise convolution, process sixteen independent channels
+    // as a block diagonal matrix, keeping K small enough for the CBUF.
+    int bundle=bits==16&&!raw_plan&&groups==c&&outputs==c&&c%16==0&&kh*kw<=9?16:1;
+    if(bundle>1){depth*=bundle;groups/=bundle;k*=bundle;n*=bundle;}
     check(k<=16384&&n<=2048,"Conv matrix size");
     int block=smaller(rows,smaller(2048,1048576/k));
     float *a=reserve(block*k),*b=reserve(k*n),*r=reserve(block*n);
     for(int g=0;g<groups;g++){
-        for(int j=0;j<n;j++)for(int z=0;z<k;z++)b[z*n+j]=w->p[(g*n+j)*k+z];
+        for(int j=0;j<n;j++)for(int z=0;z<k;z++){
+            int group_k=k/bundle;
+            b[z*n+j]=bundle==1||z/group_k==j?w->p[(g*n+j)*group_k+z%group_k]:0;
+        }
         for(int start=0;start<rows;start+=block){
             int m=smaller(block,rows-start);
             for(int i=0;i<m;i++){
@@ -315,9 +322,23 @@ static void pooling(Bytes node,Bytes op,Tensor *x,Tensor *y){
     int k[2]={h,d},s[2]={1,1},p[4]={0};
     if(global)allow(node,"");
     else{
-        allow(node,"kernel_shape strides pads ceil_mode count_include_pad");
+        allow(node,"kernel_shape strides pads ceil_mode count_include_pad auto_pad storage_order");
+        Bytes ap=data(attr(node,"auto_pad",3),4);
+        check((!ap.size||is(ap,"NOTSET"))&&!integer(node,"storage_order",0),"pool options");
         check(attr(node,"kernel_shape",7).p&&!integer(node,"ceil_mode",0),"pool attributes");
         vector(node,"kernel_shape",k,2);vector(node,"strides",s,2);vector(node,"pads",p,4);
+        if(max&&k[0]==5&&k[1]==5&&s[0]==1&&s[1]==1&&p[0]==2&&p[1]==2&&p[2]==2&&p[3]==2){
+            shape(y,4,x->dim);
+            for(int i=0;i<x->count;i++){
+                int row=i/d%h,col=i%d;
+                float v=-INFINITY;
+                for(int u=-2;u<=2;u++)if(row+u>=0&&row+u<h)
+                    for(int t=-2;t<=2;t++)if(col+t>=0&&col+t<d)
+                        v=fmaxf(v,x->p[i+u*d+t]);
+                y->p[i]=v;
+            }
+            return;
+        }
         for(int i=0;i<4;i++)check(!p[i],"pool padding");
     }
     check(k[0]>0&&k[1]>0&&k[0]<=h&&k[1]<=d&&s[0]>0&&s[1]>0,"pool geometry");

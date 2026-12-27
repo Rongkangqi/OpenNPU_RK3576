@@ -1,0 +1,5 @@
+My name is Lin. Say OK.
+What is my name?
+/reset
+你好
+/quit

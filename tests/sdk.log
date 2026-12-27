@@ -1,0 +1,34 @@
+1dfe18a776794bd69dd3e11298a6623e23d44dc73030beb7f86eafeaf8c888e5  a1-onnx
+66ab5a7d30886a71ece83ce238ec95e05a2df531ea659fbf8509043111f45053  a1-sdk-test
+e50207b886c95034a1af7e26e4a49eb42fc286966140c9f7461d603599954dee  a1-cpp
+572a620181090f372725d54937bcf1f500e1a69201964cbf97860686556fddb6  a1-open
+2f050980fc35fca86bd479684b58f95ae608cd16e7606b69032e14e99c01b5a7  liba1-open.so
+bc1aa8ec7ee3222aa4daaaf7daa9c1c8ae8ade970cff8fc4683c3aa1b833170e  opennpu_rk3576.ko
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4350736,1894218 poisoned=0
+CPP_PASS tag=42 exact=256
+NORM op=0 m=7 k=65 calls=1 max_abs=0.00000087
+NORM op=0 m=19 k=896 calls=2 max_abs=0.00000021
+NORM op=0 m=32 k=1024 calls=2 max_abs=0.00000023
+NORM op=1 m=7 k=65 calls=2 max_abs=0.00017726
+NORM op=1 m=19 k=896 calls=4 max_abs=0.00006642
+NORM op=1 m=32 k=1024 calls=4 max_abs=0.00008796
+NORM op=2 m=7 k=65 calls=1 max_abs=0.00004861
+NORM op=2 m=19 k=896 calls=2 max_abs=0.00003128
+NORM op=2 m=32 k=1024 calls=2 max_abs=0.00003445
+PIPE depth=1 frames=48 ready=0 ms=503.088
+PIPE depth=3 frames=48 ready=0 ms=499.731
+PIPE depth=3 frames=48 ready=0 ms=501.671
+PIPE depth=1 frames=48 ready=0 ms=544.937
+PIPE depth=1 frames=48 ready=0 ms=547.470
+PIPE depth=3 frames=48 ready=0 ms=499.421
+PIPE depth=3 frames=48 ready=0 ms=498.845
+PIPE depth=1 frames=48 ready=0 ms=551.082
+SDK_PASS
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=4351150,1894632 poisoned=0
+NODE Conv npu-mm-w8 calls=2 elements=14400
+NODE Flatten cpu calls=0 elements=14400
+NODE Gemm npu-mm-w8 calls=1 elements=1000
+PLAN nodes=4 steps=3 allocs=11 reuse=0 reused_bytes=0
+OUTPUT 0 shape 100 10 elements=1000
+ONNX_PASS bits=8 nodes=4 calls=3 peak_tensor_bytes=195800
+CPP_MODEL_PASS

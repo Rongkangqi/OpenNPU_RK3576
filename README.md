@@ -1,5 +1,9 @@
 # OpenNPU_RK3576
 
+**第一次使用？** 请从 [31 阶段图文实操手册](docs/start/README.md) 开始。99 个操作页分别提供可复制命令、实际输出、执行截图、逐项解释和排错。没有开发板也可以先做[电脑离线验收](docs/start/00/03.md)。
+
+[安装与连接](docs/start/setup.md) · [部署板端程序](docs/start/deploy.md) · [第一次矩阵乘法](docs/start/01/02.md) · [独立运行数字识别](docs/start/23/02.md) · [准备外部模型](docs/start/assets.md)
+
 在百问网 DshanPi A1 上学习如何直接驱动 RK3576 NPU。从第一笔矩阵乘法开始，拆开 122 个命令字，再读量化、卷积、双核调度、YOLO 检测和 Qwen 增量推理。可直接运行命令行实验，也能用 C 接口写自己的应用。
 
 **第二十六至三十一阶段已在 DshanPi A1 真机验证。** 提供 ONNX 编译与融合、NPU 归约实验、异步矩阵队列、YOLOv8n/YOLO11n 检测和 Qwen 多轮对话。快速入门见 [C、C++、Python SDK](docs/sdk31.md)。在主机执行 `python tests/stages-check.py` 可以复核归档。

@@ -10,10 +10,16 @@
 #include <time.h>
 typedef struct { int d,c; float *p; } Map;
 static unsigned calls,layers;
+static int side=416;
 #ifdef A1_OPEN
 #include "dma.h"
 static A1Dma dma;
-static int mode;
+static int mode,streaming,int8;
+#include "yolo8.h"
+void yolo_stream(int active){
+    if(!active&&streaming)a1_dma_close(&dma);
+    streaming=active;
+}
 
 // Pack the original Darknet [N,K] tensor directly into the DMA window.
 // One K slice is reused across all image positions in the layer.
@@ -22,11 +28,13 @@ static void direct_conv(Map a,Map y,const float *w,int f,int off,int kk,int tile
     int K=(kk+31)&~31,N=n<64?64:(n+15)&~15;
     __fp16 *packed=A1_WEIGHT(&dma),*x=A1_INPUT(&dma);
     float *result=A1_OUTPUT(&dma);
-    for(int j=0;j<N;j+=16)
+    uint32_t wo=A1_W;
+    if(w)for(int j=0;j<N;j+=16)
         for(int z=0;z<K;z+=32)
             for(int u=j;u<j+16;u++)
                 for(int v=z;v<z+32;v++)
                     *packed++=u<n&&v<kk?w[u*k+off+v]:0;
+    if(streaming&&a1_dma_weight(&dma,A1_WEIGHT(&dma),2*K*N,&wo))exit(2);
     // Each output pixel samples one or nine adjacent points per channel.
     // Precompute the gather indices once per K slice, including split channels.
     int gather[768];
@@ -52,7 +60,7 @@ static void direct_conv(Map a,Map y,const float *w,int f,int off,int kk,int tile
             }
             for(int t=kk;t<K;t++)dst[t]=0;
         }
-        if(a1_dma_run(&dma,r,K,N,A1_W))exit(2);
+        if(a1_dma_run(&dma,r,K,N,wo))exit(2);
         int left=a1_dma_left(&dma,r,N);
         for(int i=0;i<r;i++){
             float *dst=y.p+(start+i)*n;
@@ -84,8 +92,22 @@ static Map conv(FILE *f,Map a,int n,int kernel){
         readn(f,scale,4*n);readn(f,mean,4*n);readn(f,var,4*n);
         for(int j=0;j<n;j++)scale[j]/=sqrtf(var[j]+1e-5f);
     }
-    float *w=array((size_t)k*n);
-    readn(f,w,(size_t)k*n*4);
+    float *w=NULL;
+#ifdef A1_OPEN
+    if(streaming&&mode&&dma.cursor<dma.tiles){
+        if(fseek(f,(long)k*n*4,SEEK_CUR))exit(2);
+    }else
+#endif
+    {
+        w=array((size_t)k*n);
+        readn(f,w,(size_t)k*n*4);
+    }
+#ifdef A1_OPEN
+    if(int8){
+        quant_conv(a,y,w,kernel,bias,scale,mean);
+        free(w);layers++;return y;
+    }
+#endif
     for(int off=0;off<k;off+=768){
         int kk=k-off<768?k-off:768;
         int tile=131072/((kk+31)&~31);
@@ -169,31 +191,32 @@ static void detect(Map a,Box *boxes,int *count){
         float score=sig(p[4])*sig(p[5+cls]);
         if(score<.25f)continue;
         float cx=(i%d+sig(p[0]))/d,cy=(i/d+sig(p[1]))/d;
-        const int *anchor=anchors[j+(d==13?3:0)];
-        float hw=anchor[0]*expf(p[2])/832,hh=anchor[1]*expf(p[3])/832;
+        const int *anchor=anchors[j+(d==side/32?3:0)];
+        float hw=anchor[0]*expf(p[2])/(2*side),hh=anchor[1]*expf(p[3])/(2*side);
         boxes[(*count)++]=(Box){clip(cx-hw),clip(cy-hh),clip(cx+hw),clip(cy+hh),score,cls};
     }
 }
-int yolo_demo(const char *weights,const char *rgb){
-    FILE *f=fopen(weights,"rb"),*g=fopen(rgb,"rb");
-    if(!f||!g){perror("weights/rgb");if(f)fclose(f);if(g)fclose(g);return 2;}
+int yolo_size(int n){
+    if(n<128||n>416||n%32)return -1;
+    side=n;return 0;
+}
+int yolo_frame(const char *weights,const unsigned char *im){
+    FILE *f=fopen(weights,"rb");
+    if(!f){perror("weights");return 2;}
     uint32_t hdr[5];
     readn(f,hdr,20);
-    if(hdr[0]!=0||hdr[1]!=2){fprintf(stderr,"unexpected Darknet header\n");return 2;}
-    unsigned char *im=malloc(416*416*3);
-    if(!im)exit(2);
-    readn(g,im,416*416*3);
-    if(fgetc(g)!=EOF)return 2;
-    fclose(g);
-    Map a=alloc_map(416,3),skip={0},neck={0};
-    for(int i=0;i<416*416*3;i++)a.p[i]=im[i]/255.f;
-    free(im);
+    if(hdr[0]!=0||hdr[1]!=2){fclose(f);return 2;}
+    Map a=alloc_map(side,3),skip={0},neck={0};
+    for(int i=0;i<side*side*3;i++)a.p[i]=im[i]/255.f;
     struct timespec t0,t1;
     clock_gettime(CLOCK_MONOTONIC,&t0);
     calls=layers=0;
 #ifdef A1_OPEN
     mode=a1_dma_mode();
-    if(mode<0||(mode&&a1_dma_init(&dma,mode==2)))exit(2);
+    int8=getenv("A1_YOLO8")&&strcmp(getenv("A1_YOLO8"),"0");
+    if(mode<0||(int8&&!mode)){fprintf(stderr,"INT8 YOLO needs DMA\n");exit(2);}
+    if(mode&&(!streaming||!dma.slots)&&a1_dma_init(&dma,mode==2&&!int8))exit(2);
+    dma.cursor=dma.rows=dma.cols=dma.jobs[0]=dma.jobs[1]=0;
 #endif
     for(int i=0;i<6;i++){
         Map b=conv(f,a,16<<i,3);free(a.p);
@@ -206,9 +229,10 @@ int yolo_demo(const char *weights,const char *rgb){
     Map t=conv(f,neck,512,3);
     Map h1=conv(f,t,255,1);free(t.p);
     Map low=conv(f,neck,128,1);free(neck.p);
-    Map cat=alloc_map(26,384);
-    for(int i=0;i<26*26;i++){
-        memcpy(cat.p+i*384,low.p+(i/52*13+(i%26)/2)*128,128*4);
+    int size=side/16;
+    Map cat=alloc_map(size,384);
+    for(int i=0;i<size*size;i++){
+        memcpy(cat.p+i*384,low.p+(i/(2*size)*(size/2)+(i%size)/2)*128,128*4);
         memcpy(cat.p+i*384+128,skip.p+i*256,256*4);
     }
     free(low.p);free(skip.p);
@@ -237,11 +261,23 @@ int yolo_demo(const char *weights,const char *rgb){
     if(mode){
         calls=dma.jobs[0]+dma.jobs[1];
         a1_dma_stats(&dma);
-        a1_dma_close(&dma);
+        if(int8)puts("W8A8 layers=13 affine_activation_fused=11");
+        if(!streaming)a1_dma_close(&dma);
     }
 #endif
     clock_gettime(CLOCK_MONOTONIC,&t1);
     printf("YOLOv3-tiny layers=%u npu_tasks=%u boxes=%d elapsed_ms=%.2f\n",
        layers,calls,kept,(t1.tv_sec-t0.tv_sec)*1000.+(t1.tv_nsec-t0.tv_nsec)/1e6);
     return layers!=13;
+}
+int yolo_demo(const char *weights,const char *rgb){
+    FILE *g=fopen(rgb,"rb");
+    if(!g){perror("rgb");return 2;}
+    unsigned char *im=malloc(416*416*3);
+    if(!im)exit(2);
+    readn(g,im,416*416*3);
+    int rc=fgetc(g)==EOF?yolo_frame(weights,im):2;
+    fclose(g);
+    free(im);
+    return rc;
 }

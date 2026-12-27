@@ -1,0 +1,10 @@
+57448d221b9bed4dc699cc5d32d1a44974418b4f59f3d99355458128235901fe  a1-graph
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=290882,49959 poisoned=0
+GRAPH 13 -> 7 {'fold': 1, 'cse': 3, 'fuse': 1, 'dead': 3} ('input', 'const', 'const', 'mm', 'add', 'add_relu', 'softmax')
+FUSION exact=256 max_abs=0.00000001
+BACKEND cpu checked=256 max_abs=0.00000024
+BACKEND fp16 checked=256 max_abs=0.00000024
+BACKEND int8 checked=256 max_abs=0.00000048
+BACKEND int4 checked=256 max_abs=0.00000048
+PYTHON_PASS malformed=4
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=290891,49962 poisoned=0

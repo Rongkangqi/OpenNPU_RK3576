@@ -73,6 +73,8 @@ make open CC="zig cc -target aarch64-linux-gnu.2.28"
 | liba1-open.so | 独立后端的动态库 |
 | compute-open | 链接独立库的残差与流式 FIR 示例 |
 | open-abi | 直接调用新 ioctl，检查错误码和多进程结果 |
+| open-import | DMA-BUF 只读导入与多行 INT8 核对 |
+| a1-graph | 运行 Python 编译的静态矩阵图 |
 | open-dma | 映射边界、两核共读权重与文件隔离 |
 | open-pair | ONPU_PAIR 两核时间对照和逐个输出比对 |
 

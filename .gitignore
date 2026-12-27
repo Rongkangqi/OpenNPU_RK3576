@@ -9,5 +9,11 @@ __pycache__/
 *.weights
 *.rgb
 qwen.bin
+q4.bin
+bus.jpg
+zidane.jpg
+*.a1g
+*.egg-info/
+/python/build/
 tokenizer.json
 dog.jpg

@@ -1,0 +1,78 @@
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=274867,35856 poisoned=0
+UVC 640x480 YUYV DMABUF side=416
+YUYV checked=614400 errors=0
+FRAME 0 seq=0 npu_unpack=10 prepare_ms=119.24
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=334.81
+FRAME 1 seq=5 npu_unpack=10 prepare_ms=31.01
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=241.82
+FRAME 2 seq=18 npu_unpack=10 prepare_ms=32.17
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=239.40
+FRAME 3 seq=26 npu_unpack=10 prepare_ms=31.65
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=237.68
+FRAME 4 seq=35 npu_unpack=10 prepare_ms=31.99
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=237.51
+FRAME 5 seq=43 npu_unpack=10 prepare_ms=32.24
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=241.62
+FRAME 6 seq=51 npu_unpack=10 prepare_ms=31.86
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=235.51
+FRAME 7 seq=59 npu_unpack=10 prepare_ms=32.83
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=239.14
+FRAME 8 seq=67 npu_unpack=10 prepare_ms=32.54
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=241.20
+FRAME 9 seq=75 npu_unpack=10 prepare_ms=32.03
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=241.14
+FRAME 10 seq=84 npu_unpack=10 prepare_ms=31.74
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=236.69
+FRAME 11 seq=92 npu_unpack=10 prepare_ms=32.16
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=234.30
+FRAME 12 seq=100 npu_unpack=10 prepare_ms=32.31
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=237.38
+FRAME 13 seq=108 npu_unpack=10 prepare_ms=32.91
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=240.90
+FRAME 14 seq=116 npu_unpack=10 prepare_ms=32.60
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=237.60
+FRAME 15 seq=124 npu_unpack=10 prepare_ms=31.95
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=241.57
+FRAME 16 seq=133 npu_unpack=10 prepare_ms=32.36
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=236.21
+FRAME 17 seq=141 npu_unpack=10 prepare_ms=31.62
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=235.82
+FRAME 18 seq=149 npu_unpack=10 prepare_ms=32.37
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=236.85
+FRAME 19 seq=157 npu_unpack=10 prepare_ms=32.33
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=237.46
+FRAME 20 seq=165 npu_unpack=10 prepare_ms=32.02
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=241.33
+FRAME 21 seq=173 npu_unpack=10 prepare_ms=31.37
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=238.83
+FRAME 22 seq=182 npu_unpack=10 prepare_ms=31.81
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=238.15
+FRAME 23 seq=190 npu_unpack=10 prepare_ms=31.64
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=0 elapsed_ms=241.39
+CAMERA_PASS frames=24 dropped_queued=69 fps=3.008
+PERSON frames=0 peak=0.00000
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=282307,43056 poisoned=0

@@ -79,7 +79,7 @@ sequenceDiagram
     K->>A: 返回 Y、命令字数、状态和耗时
 ```
 
-[opennpu_uapi.h](../kernel/opennpu_uapi.h) 定义四个 ioctl。本节讲最初的两个，ONPU_PAIR 见[双核实验](parallel.md)，ONPU_DIRECT 见[映射与自动拆分](fast.md)。ONPU_INFO 返回 40 字节的版本、硬件读数、两个完成计数和故障标志。ONPU_RUN 结构体为 72 字节。接口针对 64 位小端进程，指针通过 8 字节对齐的整数传递。内核只接受有界的形状，应用无法向此接口传入物理地址、任意偏移或命令流。
+[opennpu_uapi.h](../kernel/opennpu_uapi.h) 定义七个 ioctl。新增 ONPU_IMPORT、ONPU_I8_MM 和 ONPU_W4_MM 见[相机与量化](video.md)及[语言模型](language.md)。本节讲最初的两个，ONPU_PAIR 见[双核实验](parallel.md)，ONPU_DIRECT 见[映射与自动拆分](fast.md)。ONPU_INFO 返回 40 字节的版本、硬件读数、两个完成计数和故障标志。ONPU_RUN 结构体为 72 字节。接口针对 64 位小端进程，指针通过 8 字节对齐的整数传递。内核只接受有界的形状，应用无法向此接口传入物理地址、任意偏移或命令流。
 
 | 算子 | 传入的维度约束 | X、W 和 Y 的字节数 |
 |---|---|---|
@@ -118,6 +118,6 @@ DMA coherent 保证映射的一致性，写入命令后的 dma_wmb 仍用于约�
 - 第十一阶段的初版和保护版通过一把任务锁串行执行。当前版本已拆分每核 DMA 缓冲和锁，支持 [FP16 双核并行](parallel.md)，其他算子仍串行执行。
 - 超时或无效中断触发故障隔离，驱动尝试保持复位并拒绝后续计算，防止回收仍在使用的缓冲。没有在板上刻意制造死锁或总线错误来验证这条分支。
 - 正常卸载前先关闭所有打开的文件。file_operations 中的 owner 会在文件打开时持有模块引用。移除时先注销 misc 节点，取得任务锁，再注销 IRQ、按依赖顺序挂起设备并释放 DMA 缓冲。
-- 目前是固定硬件、固定内核版本的教学驱动。第十三阶段增加了 FP16 共享 DMA 映射，尚无外部 DMA-BUF 导入或运行时 DVFS。YOLO 和 Qwen 的 CPU 协作部分与前两课一致。
+- 目前是固定硬件、固定内核版本的教学驱动。第十三阶段增加了 FP16 共享 DMA 映射，第十四阶段支持只读 DMA-BUF 输入。尚无运行时 DVFS。
 
 可进一步阅读 Linux 官方的 [DMA API 使用说明](https://docs.kernel.org/6.1/core-api/dma-api-howto.html) 和 [外部模块构建说明](https://docs.kernel.org/6.1/kbuild/modules.html)。

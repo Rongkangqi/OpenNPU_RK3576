@@ -6,7 +6,7 @@
 // CONST data is copied at creation. Capacity and lengths count floats, not bytes.
 typedef enum {
     A1_G_INPUT, A1_G_CONST, A1_G_MM, A1_G_ADD, A1_G_MUL,
-    A1_G_RELU, A1_G_SILU, A1_G_SOFTMAX, A1_G_RMSNORM
+    A1_G_RELU, A1_G_SILU, A1_G_SOFTMAX, A1_G_RMSNORM, A1_G_ADD_RELU
 } A1Kind;
 typedef struct {
     A1Kind kind;

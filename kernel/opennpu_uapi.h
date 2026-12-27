@@ -13,7 +13,7 @@
 #define ONPU_POOL8 5
 
 /* Fixed-width fields for a 64-bit little-endian process. No physical addresses,
- * command words, file handles, or register offsets are accepted from userspace.
+ * command words, or register offsets are accepted from userspace.
  */
 struct onpu_info {
     __u32 abi, cores, hw[2];
@@ -50,6 +50,12 @@ struct onpu_direct {
     __u32 count, reserved;
     struct onpu_tile tile[2];
 };
+/* Input-only DMA-BUF import. Producer ownership must be handed over before
+ * submission. The import remains attached until release of this open file. */
+struct onpu_import { __s32 fd; __u32 slot; };
+#define ONPU_IMPORT _IOW('N', 0x34, struct onpu_import)
+#define ONPU_I8_MM  _IOW('N', 0x35, struct onpu_tile)
+#define ONPU_W4_MM  _IOW('N', 0x36, struct onpu_tile)
 #define ONPU_DIRECT _IOW('N', 0x33, struct onpu_direct)
 #define ONPU_PAIR _IOWR('N', 0x32, struct onpu_pair)
 #define ONPU_INFO _IOR('N', 0x30, struct onpu_info)

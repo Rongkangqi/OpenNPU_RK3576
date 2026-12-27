@@ -41,7 +41,7 @@ void a1_dma_close(A1Dma *d){
 
 // Replay the same immutable model in the same order on every token.
 int a1_dma_weight(A1Dma *d,const void *data,size_t bytes,uint32_t *offset){
-    if(!bytes||bytes>ONPU_STRIDE||d->cursor>=1024||d->cursor>d->tiles)return -1;
+    if(!bytes||bytes>ONPU_STRIDE||d->cursor>=sizeof(d->cache)/sizeof(d->cache[0])||d->cursor>d->tiles)return -1;
     if(d->cursor==d->tiles){
         if((d->slots==1||d->used+bytes>ONPU_STRIDE)&&grow(d))return -1;
         unsigned id=d->slots-1;

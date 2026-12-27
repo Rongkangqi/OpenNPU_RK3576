@@ -2,6 +2,12 @@
 
 在百问网 DshanPi A1 上学习如何直接驱动 RK3576 NPU。从第一笔矩阵乘法开始，拆开 122 个命令字，再读量化、卷积、双核调度、YOLO 检测和 Qwen 增量推理。可直接运行命令行实验，也能用 C 接口写自己的应用。
 
+**第十四至十九阶段已在 DshanPi A1 上实测。** 新增 USB 摄像头 DMA-BUF 输入、13 层 INT8 YOLO、分组 INT4 Qwen、双核 GQA 和 Python 静态图编译器。运行 `python tests/extended-check.py` 复核[板测日志](tests/extended.log)。
+
+- [摄像头与 INT8 检测](docs/video.md) · 160×160 双核 FP16 输入实测 15.27～16.57 帧/秒。公开公交车照片检出 3 人和 1 辆公交车。
+- [INT4 与双核注意力](docs/language.md) · 模型文件从 1260 MB 减至 335 MB。INT4 当前节省内存，速度低于 FP16。Softmax 的指数与归一化仍由 CPU 执行。
+- [编译器与 Python API](docs/compiler.md) · 在主机建图，通过 ADB 调用板上程序。示例从 13 节点降至 7 节点，输出逐元素相同。
+
 **第十三阶段已在 DshanPi A1 实测 [DMA 零拷贝与双核模型推理](docs/fast.md)。** 独立驱动的 `a1-open` 默认自动拆分 FP16 矩阵。和同样使用 DMA 的单核相比，YOLOv3-tiny 达到 1.39 倍速度，Qwen2.5-0.5B 中文、英文任务分别达到 1.36 和 1.41 倍速度。零拷贝覆盖提交时的张量传输，首次载入权重和 CPU 布局转换仍有开销。[27 次推理存档](tests/fast.log)可在电脑上用 `python tests/fast-check.py` 复核。
 
 **第十二阶段验证了自编译内核与双核 FP16 并行。** Linux 6.1.75 编译时移除了 RKNPU。通过 `/dev/opennpu0` 运行两次完整回归，每次完成 9312 笔任务，包含矩阵、量化、卷积、四进程并发、YOLO 检测和 Qwen 中英文推理。两次正常启动都通过了内核配置和 boot 分区回读校验。
@@ -40,12 +46,18 @@
 | 第十一阶段 | [独立内核驱动](docs/kernel.md) · [动手实验](docs/kernel-lab.md) | [独立运行](tests/open-stock.log) · [卸载](tests/open-unload.log) |
 | 第十二阶段 | [编译完整固件](docs/firmware.md) · [双核调度与测量](docs/parallel.md) | [内核启动](tests/boot-custom.log) · [双核对照](tests/pair-custom.log) |
 | 第十三阶段 | [DMA 映射、自动分块和双核推理](docs/fast.md) · [调度代码](src/dma.c) | [边界测试](tests/dma-check.log) · [模型对照](tests/fast.log) |
+| 第十四阶段 | [DMA-BUF 与 USB 摄像头](docs/video.md) · [采集代码](src/camera.c) | [实时检测](tests/live-fast.log) |
+| 第十五阶段 | [INT8 YOLO 与输出融合](docs/video.md) · [量化代码](src/yolo8.h) | [街景 FP16](tests/bus-0.log) · [INT8](tests/bus-1.log) |
+| 第十六阶段 | [INT4 权重与内存](docs/language.md) · [打包程序](tools/q4.py) | [中文](tests/q4zh-reference.log) · [英文](tests/q4en-reference.log) |
+| 第十七阶段 | [双核注意力、Softmax 和 KV Cache](docs/language.md) · [实现](src/gqa.h) | [分段及全序列](tests/extended.log) |
+| 第十八阶段 | [静态计算图编译与优化](docs/compiler.md) · [执行器](src/runner.c) | [编译与对拍](tests/python-api.log) |
+| 第十九阶段 | [Python API](python/opennpu/) · [使用手册](docs/compiler.md) | [真机测试程序](tests/python-api.py) |
 
 先在板上运行 `A1_DUMP=1 A1_TRACE=1 ./a1 smoke` 查看提交前的命令字。在电脑上运行 `python tools/commands.py --archive` 复核 732 个命令字和中文表格。表中“待”表示位义尚未独立证实。
 
 ## 独立内核驱动实验
 
-先阅读[实验手册](docs/kernel-lab.md)。出厂系统把原驱动编进内核，**请勿在线解绑 RKNPU**，实测会引发内核异常。可通过串口让本次启动跳过 rknpu_init，正常重启即可恢复。已安装独立内核的板卡无需再设置临时启动参数。当前教学模块支持双核 FP16 并行，其他算子串行执行。已支持 FP16 张量映射。未实现 DVFS、休眠恢复或外部 DMA-BUF 导入。
+先阅读[实验手册](docs/kernel-lab.md)。出厂系统把原驱动编进内核，**请勿在线解绑 RKNPU**，实测会引发内核异常。可通过串口让本次启动跳过 rknpu_init，正常重启即可恢复。已安装独立内核的板卡无需再设置临时启动参数。当前教学模块支持双核 FP16 并行，其他算子串行执行。已支持张量映射与只读输入 DMA-BUF 导入，尚未实现 DVFS 和休眠恢复。
 
 无需开发板即可在仓库根目录复核真机存档。
 

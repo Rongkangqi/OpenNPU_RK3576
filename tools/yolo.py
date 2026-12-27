@@ -95,7 +95,8 @@ def main():
             _, cls, score, *xy = line.split()
             actual.append((int(cls), float(score), list(map(float, xy))))
     expected = reference(args.weights, raw)
-    if len(actual) != len(expected) or "layers=13 npu_tasks=300" not in log:
+    if len(actual) != len(expected) or not any(
+            f"layers=13 npu_tasks={jobs} " in log for jobs in (300, 600)):
         raise SystemExit("incomplete run or different detection count")
     for c, score, xy in expected:
         candidate = max((b for b in actual if b[0] == c), key=lambda b: iou(xy, b[2]))

@@ -4,6 +4,7 @@
 set -eu
 # Preserve the reference workload and its fixed per-core counters.
 export A1_MODE=copy
+unset A1_GQA A1_YOLO8 A1_PROOF
 device=/sys/bus/platform/devices/27700000.npu
 test ! -d /sys/bus/platform/drivers/RKNPU
 test ! -e /dev/dri/card1

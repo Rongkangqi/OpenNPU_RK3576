@@ -1,0 +1,606 @@
+# CONFIG_ROCKCHIP_RKNPU is not set
+042163824d41ac3c4c928235ab3e37ba78dac83d26c2c85adc0616a1125a5482  opennpu_rk3576.ko
+78388a1502130c681e575c042904ca329d13482b46c93dd13a6692dcca5ad50e  a1-open
+4c493b19f0c56f495678339d129026d7123c661432926e636bb69168713720aa  open-import
+57448d221b9bed4dc699cc5d32d1a44974418b4f59f3d99355458128235901fe  a1-graph
+dccea06f59b781ec1234ddf8d1e94b9519a97f4245748a7d4db75d5b7080a42c  yolo.weights
+4fdfc04a9c6b80503667883244e3ba8fe88c30376bbea62f9b7a685a78ffc2f6  dog.rgb
+9747371c2b045308f9915d86cb079a3ec9cb30904544894b77dfee1007ae3db3  qwen.bin
+54b4039482880198fc83f3799732bb9cd900f581a72eadfe40c8257f30be0b1d  q4.bin
+e1b5b86a814da33f338b15ca537aec5d1f955e1eb71358ba7ec08e5884a362bb  zh.txt
+fa528e47a5132be9c7ecb846e671cec5ae3f159f31600a66d11a4a180464811e  prompt.txt
+BEGIN import
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=81723,6782 poisoned=0
+ 47:          0          0          0          0          0          0          0      81723     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:       6782          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+IMPORTED W8A8 4x64x64 outputs=256 errors=0 guard=ok
+IMPORTED W8A8 100x128x96 outputs=9600 errors=0 guard=ok
+IMPORTED W8A8 1024x64x64 outputs=65536 errors=0 guard=ok
+IMPORTED W8A8 168x768x1024 outputs=172032 errors=0 guard=ok
+IMPORT_PASS
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=81727,6782 poisoned=0
+ 47:          0          0          0          0          0          0          0      81727     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:       6782          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN gqa
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=81727,6782 poisoned=0
+ 47:          0          0          0          0          0          0          0      81727     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:       6782          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+GQA_TEST start=0 rows=63 max_abs=0.0003206 cpu_us=10502.9 hybrid_us=2705.6 speedup=3.882
+GQA_TEST start=63 rows=1 max_abs=0.0001258 cpu_us=380.6 hybrid_us=230.6 speedup=1.650
+GQA_TEST start=64 rows=64 max_abs=0.0001939 cpu_us=37598.0 hybrid_us=3797.6 speedup=9.900
+GQA_TEST start=0 rows=128 max_abs=0.0003206 cpu_us=47320.1 hybrid_us=6713.8 speedup=7.048
+GQA_PASS
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=81791,6846 poisoned=0
+ 47:          0          0          0          0          0          0          0      81791     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:       6846          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN fp16
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=81791,6846 poisoned=0
+ 47:          0          0          0          0          0          0          0      81791     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:       6846          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=0 slots=1
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=4 elapsed_ms=423.96
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=82091,7146 poisoned=0
+ 47:          0          0          0          0          0          0          0      82091     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:       7146          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN int8
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=82091,7146 poisoned=0
+ 47:          0          0          0          0          0          0          0      82091     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:       7146          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+BOX 16 0.7666577 0.1625892 0.3842851 0.4921669 0.8901294
+BOX 2 0.6385680 0.6056119 0.1408627 0.8944975 0.2968889
+BOX 7 0.6208436 0.6887454 0.1621321 0.8219400 0.2808893
+BOX 1 0.3403983 0.2993123 0.3410841 0.7218279 0.7708188
+DMA mode=single jobs=333,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=333 boxes=4 elapsed_ms=650.30
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=82424,7146 poisoned=0
+ 47:          0          0          0          0          0          0          0      82424     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:       7146          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN zh
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=82424,7146 poisoned=0
+ 47:          0          0          0          0          0          0          0      82424     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:       7146          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+STEP 0 pos=12 id=105538 logit=23.048426 input_rows=13 ms=1095.11
+STEP 1 pos=13 id=59975 logit=23.731195 input_rows=1 ms=318.53
+STEP 2 pos=14 id=100132 logit=26.548208 input_rows=1 ms=307.19
+STEP 3 pos=15 id=68990 logit=24.254126 input_rows=1 ms=307.96
+STEP 4 pos=16 id=1773 logit=23.203650 input_rows=1 ms=307.00
+STEP 5 pos=17 id=151645 logit=20.970665 input_rows=1 ms=305.38
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=248832 npu_tasks=7836 ms=2641.44
+GQA jobs=576 span=64 packed_bytes=884736
+DMA mode=auto jobs=3918,3918 rows=48 cols=3582 resident=987922432 slots=63
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=86342,11064 poisoned=0
+ 47:          0          0          0          0          0          0          0      86342     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:      11064          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN en
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=86342,11064 poisoned=0
+ 47:          0          0          0          0          0          0          0      86342     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:      11064          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+STEP 0 pos=14 id=785 logit=20.943832 input_rows=15 ms=1078.30
+STEP 1 pos=15 id=6722 logit=25.330563 input_rows=1 ms=309.23
+STEP 2 pos=16 id=315 logit=29.081432 input_rows=1 ms=304.58
+STEP 3 pos=17 id=9625 logit=29.855450 input_rows=1 ms=307.29
+STEP 4 pos=18 id=374 logit=26.872059 input_rows=1 ms=306.79
+STEP 5 pos=19 id=12095 logit=21.362402 input_rows=1 ms=302.37
+STEP 6 pos=20 id=13 logit=25.459114 input_rows=1 ms=304.59
+STEP 7 pos=21 id=151645 logit=20.678516 input_rows=1 ms=303.18
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=304128 npu_tasks=10448 ms=3216.67
+GQA jobs=768 span=64 packed_bytes=884736
+DMA mode=auto jobs=5224,5224 rows=48 cols=4792 resident=987922432 slots=63
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=91566,16288 poisoned=0
+ 47:          0          0          0          0          0          0          0      91566     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:      16288          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN q4zh
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=91566,16288 poisoned=0
+ 47:          0          0          0          0          0          0          0      91566     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:      16288          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+STEP 0 pos=12 id=105538 logit=21.991653 input_rows=13 ms=13632.90
+STEP 1 pos=13 id=106114 logit=20.147606 input_rows=1 ms=358.03
+STEP 2 pos=14 id=103987 logit=18.407898 input_rows=1 ms=1259.42
+STEP 3 pos=15 id=104554 logit=19.854704 input_rows=1 ms=1508.82
+STEP 4 pos=16 id=11 logit=20.896187 input_rows=1 ms=1558.29
+STEP 5 pos=17 id=105492 logit=17.174074 input_rows=1 ms=1529.09
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=248832 npu_tasks=65586 ms=19847.06
+W4 groups=4307 jobs=65010 model=335024648
+GQA jobs=576 span=64 packed_bytes=884736
+DMA mode=auto jobs=65298,288 rows=0 cols=0 resident=246980608 slots=16
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=156864,16576 poisoned=0
+ 47:          0          0          0          0          0          0          0     156864     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:      16576          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN q4en
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=156864,16576 poisoned=0
+ 47:          0          0          0          0          0          0          0     156864     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:      16576          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+STEP 0 pos=14 id=785 logit=22.113863 input_rows=15 ms=15988.93
+STEP 1 pos=15 id=6722 logit=25.724464 input_rows=1 ms=1493.67
+STEP 2 pos=16 id=315 logit=26.801596 input_rows=1 ms=1544.06
+STEP 3 pos=17 id=9625 logit=27.191925 input_rows=1 ms=1569.33
+STEP 4 pos=18 id=374 logit=25.335524 input_rows=1 ms=1560.04
+STEP 5 pos=19 id=12095 logit=18.016190 input_rows=1 ms=1523.09
+STEP 6 pos=20 id=13 logit=24.024471 input_rows=1 ms=1528.32
+STEP 7 pos=21 id=151645 logit=17.546719 input_rows=1 ms=1575.24
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=304128 npu_tasks=80920 ms=26783.32
+W4 groups=4307 jobs=80152 model=335024648
+GQA jobs=768 span=64 packed_bytes=884736
+DMA mode=auto jobs=80536,384 rows=0 cols=0 resident=246980608 slots=16
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=237400,16960 poisoned=0
+ 47:          0          0          0          0          0          0          0     237400     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:      16960          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN camera
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=237400,16960 poisoned=0
+ 47:          0          0          0          0          0          0          0     237400     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:      16960          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+UVC 640x480 YUYV DMABUF side=160
+YUYV checked=614400 errors=0
+FRAME 0 seq=0 npu_unpack=10 prepare_ms=96.58
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=133.23
+FRAME 1 seq=4 npu_unpack=10 prepare_ms=7.37
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=39.35
+FRAME 2 seq=7 npu_unpack=10 prepare_ms=7.54
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=40.66
+FRAME 3 seq=8 npu_unpack=10 prepare_ms=8.52
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.31
+FRAME 4 seq=9 npu_unpack=10 prepare_ms=7.33
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=40.73
+FRAME 5 seq=10 npu_unpack=10 prepare_ms=8.24
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.56
+FRAME 6 seq=11 npu_unpack=10 prepare_ms=7.37
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.11
+FRAME 7 seq=13 npu_unpack=10 prepare_ms=8.31
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.57
+FRAME 8 seq=14 npu_unpack=10 prepare_ms=7.40
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.98
+FRAME 9 seq=15 npu_unpack=10 prepare_ms=7.38
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=40.81
+FRAME 10 seq=16 npu_unpack=10 prepare_ms=8.18
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.53
+FRAME 11 seq=18 npu_unpack=10 prepare_ms=7.55
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=40.82
+FRAME 12 seq=19 npu_unpack=10 prepare_ms=8.28
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.40
+FRAME 13 seq=20 npu_unpack=10 prepare_ms=8.67
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.20
+FRAME 14 seq=21 npu_unpack=10 prepare_ms=7.28
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.54
+FRAME 15 seq=23 npu_unpack=10 prepare_ms=8.50
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.80
+FRAME 16 seq=24 npu_unpack=10 prepare_ms=7.50
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.78
+FRAME 17 seq=25 npu_unpack=10 prepare_ms=7.60
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.49
+FRAME 18 seq=26 npu_unpack=10 prepare_ms=8.09
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.66
+FRAME 19 seq=28 npu_unpack=10 prepare_ms=7.93
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.59
+FRAME 20 seq=29 npu_unpack=10 prepare_ms=7.84
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.92
+FRAME 21 seq=30 npu_unpack=10 prepare_ms=8.03
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.31
+FRAME 22 seq=32 npu_unpack=10 prepare_ms=8.61
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.14
+FRAME 23 seq=33 npu_unpack=10 prepare_ms=7.53
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.78
+FRAME 24 seq=34 npu_unpack=10 prepare_ms=8.15
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.48
+FRAME 25 seq=35 npu_unpack=10 prepare_ms=7.42
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.29
+FRAME 26 seq=37 npu_unpack=10 prepare_ms=7.37
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=40.92
+FRAME 27 seq=38 npu_unpack=10 prepare_ms=8.27
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.30
+FRAME 28 seq=39 npu_unpack=10 prepare_ms=7.51
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.01
+FRAME 29 seq=40 npu_unpack=10 prepare_ms=8.17
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.49
+FRAME 30 seq=42 npu_unpack=10 prepare_ms=7.53
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=40.99
+FRAME 31 seq=43 npu_unpack=10 prepare_ms=8.12
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.65
+FRAME 32 seq=44 npu_unpack=10 prepare_ms=8.63
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.80
+FRAME 33 seq=45 npu_unpack=10 prepare_ms=7.37
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.81
+FRAME 34 seq=47 npu_unpack=10 prepare_ms=8.56
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.17
+FRAME 35 seq=48 npu_unpack=10 prepare_ms=8.30
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.81
+FRAME 36 seq=49 npu_unpack=10 prepare_ms=7.66
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.16
+FRAME 37 seq=50 npu_unpack=10 prepare_ms=8.13
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.20
+FRAME 38 seq=52 npu_unpack=10 prepare_ms=7.93
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.53
+FRAME 39 seq=53 npu_unpack=10 prepare_ms=7.88
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=40.88
+FRAME 40 seq=54 npu_unpack=10 prepare_ms=7.63
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.81
+FRAME 41 seq=55 npu_unpack=10 prepare_ms=8.03
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.33
+FRAME 42 seq=57 npu_unpack=10 prepare_ms=7.68
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.50
+FRAME 43 seq=58 npu_unpack=10 prepare_ms=8.46
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.16
+FRAME 44 seq=59 npu_unpack=10 prepare_ms=7.90
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.01
+FRAME 45 seq=61 npu_unpack=10 prepare_ms=8.11
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.02
+FRAME 46 seq=62 npu_unpack=10 prepare_ms=7.81
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.85
+FRAME 47 seq=63 npu_unpack=10 prepare_ms=8.05
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.18
+FRAME 48 seq=64 npu_unpack=10 prepare_ms=7.65
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.66
+FRAME 49 seq=66 npu_unpack=10 prepare_ms=7.49
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.08
+FRAME 50 seq=67 npu_unpack=10 prepare_ms=8.62
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.50
+FRAME 51 seq=68 npu_unpack=10 prepare_ms=7.47
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.67
+FRAME 52 seq=69 npu_unpack=10 prepare_ms=7.54
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.19
+FRAME 53 seq=71 npu_unpack=10 prepare_ms=8.29
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.82
+FRAME 54 seq=72 npu_unpack=10 prepare_ms=7.69
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.33
+FRAME 55 seq=73 npu_unpack=10 prepare_ms=7.99
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.74
+FRAME 56 seq=74 npu_unpack=10 prepare_ms=8.08
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.40
+FRAME 57 seq=76 npu_unpack=10 prepare_ms=8.66
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.97
+FRAME 58 seq=77 npu_unpack=10 prepare_ms=7.47
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.96
+FRAME 59 seq=78 npu_unpack=10 prepare_ms=8.64
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.72
+FRAME 60 seq=80 npu_unpack=10 prepare_ms=8.53
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.01
+FRAME 61 seq=81 npu_unpack=10 prepare_ms=8.20
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.37
+FRAME 62 seq=82 npu_unpack=10 prepare_ms=7.93
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.14
+FRAME 63 seq=83 npu_unpack=10 prepare_ms=8.04
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.99
+FRAME 64 seq=85 npu_unpack=10 prepare_ms=8.52
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.40
+FRAME 65 seq=86 npu_unpack=10 prepare_ms=8.68
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.76
+FRAME 66 seq=87 npu_unpack=10 prepare_ms=7.40
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.92
+FRAME 67 seq=89 npu_unpack=10 prepare_ms=8.58
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.04
+FRAME 68 seq=90 npu_unpack=10 prepare_ms=7.53
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.46
+FRAME 69 seq=91 npu_unpack=10 prepare_ms=8.07
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.76
+FRAME 70 seq=92 npu_unpack=10 prepare_ms=8.01
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.25
+FRAME 71 seq=94 npu_unpack=10 prepare_ms=7.86
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.90
+FRAME 72 seq=95 npu_unpack=10 prepare_ms=8.04
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.02
+FRAME 73 seq=96 npu_unpack=10 prepare_ms=7.54
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.69
+FRAME 74 seq=97 npu_unpack=10 prepare_ms=7.87
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.14
+FRAME 75 seq=99 npu_unpack=10 prepare_ms=7.44
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.24
+FRAME 76 seq=100 npu_unpack=10 prepare_ms=8.45
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.65
+FRAME 77 seq=101 npu_unpack=10 prepare_ms=7.42
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.47
+FRAME 78 seq=103 npu_unpack=10 prepare_ms=8.59
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.81
+FRAME 79 seq=104 npu_unpack=10 prepare_ms=8.36
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.44
+FRAME 80 seq=105 npu_unpack=10 prepare_ms=7.63
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.18
+FRAME 81 seq=106 npu_unpack=10 prepare_ms=8.16
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.51
+FRAME 82 seq=108 npu_unpack=10 prepare_ms=8.09
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.32
+FRAME 83 seq=109 npu_unpack=10 prepare_ms=8.06
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.39
+FRAME 84 seq=110 npu_unpack=10 prepare_ms=7.76
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=44.28
+FRAME 85 seq=111 npu_unpack=10 prepare_ms=7.49
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.02
+FRAME 86 seq=113 npu_unpack=10 prepare_ms=8.19
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.33
+FRAME 87 seq=114 npu_unpack=10 prepare_ms=8.62
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.69
+FRAME 88 seq=115 npu_unpack=10 prepare_ms=8.78
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.07
+FRAME 89 seq=116 npu_unpack=10 prepare_ms=7.38
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=40.92
+FRAME 90 seq=118 npu_unpack=10 prepare_ms=8.45
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.73
+FRAME 91 seq=119 npu_unpack=10 prepare_ms=8.56
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.10
+FRAME 92 seq=120 npu_unpack=10 prepare_ms=8.32
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.00
+FRAME 93 seq=122 npu_unpack=10 prepare_ms=7.78
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=43.22
+FRAME 94 seq=123 npu_unpack=10 prepare_ms=8.01
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.00
+FRAME 95 seq=124 npu_unpack=10 prepare_ms=7.92
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.61
+FRAME 96 seq=125 npu_unpack=10 prepare_ms=7.70
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.22
+FRAME 97 seq=127 npu_unpack=10 prepare_ms=8.11
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.38
+FRAME 98 seq=128 npu_unpack=10 prepare_ms=7.71
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=41.47
+FRAME 99 seq=129 npu_unpack=10 prepare_ms=7.98
+DMA mode=auto jobs=63,63 rows=40 cols=23 resident=17707008 slots=3
+YOLOv3-tiny layers=13 npu_tasks=126 boxes=0 elapsed_ms=42.71
+CAMERA_PASS frames=100 dropped_queued=28 fps=15.266
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=244700,23260 poisoned=0
+ 47:          0          0          0          0          0          0          0     244700     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:      23260          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN camera8
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=244700,23260 poisoned=0
+ 47:          0          0          0          0          0          0          0     244700     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:      23260          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+UVC 640x480 YUYV DMABUF side=160
+FRAME 0 seq=0 npu_unpack=10 prepare_ms=28.14
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=229.62
+FRAME 1 seq=4 npu_unpack=10 prepare_ms=6.92
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.88
+FRAME 2 seq=8 npu_unpack=10 prepare_ms=7.03
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.89
+FRAME 3 seq=10 npu_unpack=10 prepare_ms=7.04
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.85
+FRAME 4 seq=12 npu_unpack=10 prepare_ms=7.02
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.64
+FRAME 5 seq=14 npu_unpack=10 prepare_ms=7.04
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.77
+FRAME 6 seq=15 npu_unpack=10 prepare_ms=6.91
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.98
+FRAME 7 seq=17 npu_unpack=10 prepare_ms=6.93
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.73
+FRAME 8 seq=19 npu_unpack=10 prepare_ms=6.96
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.76
+FRAME 9 seq=21 npu_unpack=10 prepare_ms=6.93
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.79
+FRAME 10 seq=23 npu_unpack=10 prepare_ms=6.93
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.80
+FRAME 11 seq=25 npu_unpack=10 prepare_ms=7.00
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.84
+FRAME 12 seq=27 npu_unpack=10 prepare_ms=7.03
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.72
+FRAME 13 seq=29 npu_unpack=10 prepare_ms=7.05
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.78
+FRAME 14 seq=31 npu_unpack=10 prepare_ms=7.02
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.72
+FRAME 15 seq=32 npu_unpack=10 prepare_ms=6.96
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.74
+FRAME 16 seq=34 npu_unpack=10 prepare_ms=6.91
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.92
+FRAME 17 seq=36 npu_unpack=10 prepare_ms=6.97
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.82
+FRAME 18 seq=38 npu_unpack=10 prepare_ms=6.93
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.76
+FRAME 19 seq=40 npu_unpack=10 prepare_ms=6.97
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.49
+FRAME 20 seq=42 npu_unpack=10 prepare_ms=7.02
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.94
+FRAME 21 seq=44 npu_unpack=10 prepare_ms=6.96
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.84
+FRAME 22 seq=46 npu_unpack=10 prepare_ms=7.04
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=70.49
+FRAME 23 seq=48 npu_unpack=10 prepare_ms=6.79
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=69.05
+FRAME 24 seq=50 npu_unpack=10 prepare_ms=7.03
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.54
+FRAME 25 seq=52 npu_unpack=10 prepare_ms=6.89
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.31
+FRAME 26 seq=53 npu_unpack=10 prepare_ms=6.75
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.59
+FRAME 27 seq=55 npu_unpack=10 prepare_ms=6.98
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.98
+FRAME 28 seq=57 npu_unpack=10 prepare_ms=6.81
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=68.18
+FRAME 29 seq=59 npu_unpack=10 prepare_ms=6.89
+DMA mode=single jobs=65,0 rows=0 cols=0 resident=8859648 slots=2
+W8A8 layers=13 affine_activation_fused=11
+YOLOv3-tiny layers=13 npu_tasks=65 boxes=0 elapsed_ms=67.89
+CAMERA_PASS frames=30 dropped_queued=27 fps=7.974
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=246950,23260 poisoned=0
+ 47:          0          0          0          0          0          0          0     246950     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:      23260          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+EXTENDED_PASS

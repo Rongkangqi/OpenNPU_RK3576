@@ -28,6 +28,8 @@ struct onpu_buffer {
     void *cpu;
     dma_addr_t dma;
     size_t bytes;
+    struct dma_buf_attachment *attach;
+    struct sg_table *sgt;
 };
 
 enum onpu_buffer_id { BUF_CMD, BUF_X, BUF_W, BUF_Y, BUF_COEF, BUF_COUNT };
@@ -73,6 +75,6 @@ struct onpu {
 
 irqreturn_t onpu_interrupt(int irq, void *arg);
 int onpu_run_jobs(struct onpu *n, struct onpu_run *r, struct onpu_pair *pair);
-int onpu_direct_run(struct onpu_file *ctx, const struct onpu_direct *request);
+int onpu_direct_run(struct onpu_file *ctx, const struct onpu_direct *request, u32 op);
 void onpu_free_buffers(struct onpu *n);
 #endif

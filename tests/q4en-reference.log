@@ -1,0 +1,9 @@
+step=0 cpu=785 npu=785 abs_logit_diff=0.009108
+step=1 cpu=6722 npu=6722 abs_logit_diff=0.018225
+step=2 cpu=315 npu=315 abs_logit_diff=0.001041
+step=3 cpu=9625 npu=9625 abs_logit_diff=0.010212
+step=4 cpu=374 npu=374 abs_logit_diff=0.000794
+step=5 cpu=12095 npu=12095 abs_logit_diff=0.007712
+step=6 cpu=13 npu=13 abs_logit_diff=0.007923
+step=7 cpu=151645 npu=151645 abs_logit_diff=0.001128
+Q4_REFERENCE_PASS 8

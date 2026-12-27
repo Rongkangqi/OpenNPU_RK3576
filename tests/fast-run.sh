@@ -9,6 +9,7 @@ snapshot(){
     grep -E 'opennpu[01]$' /proc/interrupts
     echo "tainted=$(cat /proc/sys/kernel/tainted)"
 }
+unset A1_GQA A1_YOLO8
 export A1_PROOF=1
 for round in 1 2 3; do
     case $round in

@@ -1,0 +1,11 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opennpu-rk3576"
+version = "0.1.0"
+description = "Static graph compiler and device client for DshanPi A1"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.20"]
+license = {text = "MIT"}

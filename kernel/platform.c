@@ -9,6 +9,9 @@
 #include <linux/iommu.h>
 #include <linux/module.h>
 #include <linux/mm.h>
+#include <linux/dma-buf.h>
+#include <linux/dma-resv.h>
+#include <linux/scatterlist.h>
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
 #include <linux/pm_domain.h>
@@ -70,7 +73,7 @@ static int onpu_mmap(struct file *file, struct vm_area_struct *vma)
     mutex_unlock(&n->lock);
     if (rc)
         goto out;
-    if (b->cpu) {
+    if (b->cpu || b->attach) {
         rc = -EBUSY;
         goto out;
     }
@@ -96,12 +99,82 @@ out:
     return rc;
 }
 
+/* Accept a linear device-visible address range, including physically scattered
+ * pages coalesced by the IOMMU. Never expose a device address to the caller. */
+static int import_input(struct onpu_file *ctx, const struct onpu_import *req)
+{
+    struct dma_buf *db;
+    struct dma_buf_attachment *att;
+    struct sg_table *sgt;
+    struct scatterlist *sg;
+    struct onpu_buffer *b;
+    unsigned int i;
+    u64 base, end;
+    int rc = -EINVAL;
+
+    if (req->slot >= ONPU_SLOTS)
+        return -EINVAL;
+    db = dma_buf_get(req->fd);
+    if (IS_ERR(db))
+        return PTR_ERR(db);
+    b = &ctx->slot[req->slot];
+    mutex_lock(&ctx->lock);
+    if (!db->size || db->size > ONPU_STRIDE)
+        goto put;
+    if (b->cpu || b->attach) {
+        rc = -EBUSY;
+        goto put;
+    }
+    att = dma_buf_attach(db, ctx->n->dev);
+    if (IS_ERR(att)) {
+        rc = PTR_ERR(att);
+        goto put;
+    }
+    sgt = dma_buf_map_attachment(att, DMA_TO_DEVICE);
+    if (IS_ERR(sgt)) {
+        rc = PTR_ERR(sgt);
+        goto detach;
+    }
+    base = end = sg_dma_address(sgt->sgl);
+    rc = -ERANGE;
+    if (!base || !IS_ALIGNED(base, 64))
+        goto unmap;
+    for_each_sgtable_dma_sg(sgt, sg, i) {
+        if (sg_dma_address(sg) != end || end > U32_MAX ||
+            !sg_dma_len(sg) || (end += sg_dma_len(sg)) > BIT_ULL(32))
+            goto unmap;
+    }
+    if (end - base < db->size)
+        goto unmap;
+    b->attach = att;
+    b->sgt = sgt;
+    b->dma = base;
+    b->bytes = db->size;
+    mutex_unlock(&ctx->lock);
+    return 0;
+unmap:
+    dma_buf_unmap_attachment(att, sgt, DMA_TO_DEVICE);
+detach:
+    dma_buf_detach(db, att);
+put:
+    mutex_unlock(&ctx->lock);
+    dma_buf_put(db);
+    return rc;
+}
+
 static void free_slots(struct onpu_file *ctx)
 {
     unsigned int i;
 
     for (i = 0; i < ONPU_SLOTS; i++) {
         struct onpu_buffer *b = &ctx->slot[i];
+        if (b->attach) {
+            struct dma_buf *db = b->attach->dmabuf;
+
+            dma_buf_unmap_attachment(b->attach, b->sgt, DMA_TO_DEVICE);
+            dma_buf_detach(db, b->attach);
+            dma_buf_put(db);
+        }
         if (b->cpu)
             dma_free_coherent(ctx->n->dev, b->bytes, b->cpu, b->dma);
     }
@@ -135,12 +208,26 @@ static long onpu_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 
     if (!capable(CAP_SYS_RAWIO))
         return -EPERM;
+    if (cmd == ONPU_IMPORT) {
+        struct onpu_import req;
+
+        if (copy_from_user(&req, p, sizeof(req)))
+            return -EFAULT;
+        return import_input(ctx, &req);
+    }
+    if (cmd == ONPU_I8_MM || cmd == ONPU_W4_MM) {
+        struct onpu_direct req = { .count = 1 };
+
+        if (copy_from_user(req.tile, p, sizeof(req.tile[0])))
+            return -EFAULT;
+        return onpu_direct_run(ctx, &req, cmd == ONPU_I8_MM ? ONPU_W8A8 : ONPU_W4A16);
+    }
     if (cmd == ONPU_DIRECT) {
         struct onpu_direct req;
 
         if (copy_from_user(&req, p, sizeof(req)))
             return -EFAULT;
-        return onpu_direct_run(ctx, &req);
+        return onpu_direct_run(ctx, &req, ONPU_FP16);
     }
     if (cmd == ONPU_PAIR) {
         if (copy_from_user(&pair, p, sizeof(pair)))
@@ -543,5 +630,6 @@ static void __exit onpu_exit(void)
 module_init(onpu_init);
 module_exit(onpu_exit);
 
+MODULE_IMPORT_NS(DMA_BUF);
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("OpenNPU RK3576 bounded operator driver for DshanPi A1");

@@ -4,6 +4,8 @@
 #include <linux/delay.h>
 #include <linux/dma-mapping.h>
 #include <linux/io.h>
+#include <linux/dma-buf.h>
+#include <linux/dma-resv.h>
 #include <linux/ktime.h>
 #include <linux/sizes.h>
 #include <linux/uaccess.h>
@@ -44,6 +46,16 @@ static int validate(const struct onpu_run *r, struct layout *s, bool direct)
         break;
     case ONPU_W8A8:
     case ONPU_W4A16:
+        if (direct && r->op == ONPU_W8A8) {
+            if (m % 4 || m > 1024 || k % 64 || k > 768 || n < 64 ||
+                n % 32 || n > 1024 || m * k > 131072 || m * n > 262144)
+                return -EINVAL;
+            s->x = m * k;
+            s->w = k * n;
+            s->y = m * n * 4;
+            s->coef = n * 8;
+            break;
+        }
         if (m != 1 || k % 64 || n < 64 || n % 32)
             return -EINVAL;
         s->x = r->op == ONPU_W4A16 ? k * 2 : k;
@@ -137,7 +149,23 @@ static int prepare(struct onpu *n, struct onpu_run *r, const struct layout *s)
         cmd = b[BUF_CMD].cpu;
         memset(cmd, 0, SZ_4K);
         a = s->mapped;
-        r->words = fp16_program(cmd, r->m, r->k, r->n, a.x, a.w, a.y, r->core);
+        if (r->op == ONPU_W8A8) {
+            u16 *scale;
+
+            rc = reserve(n, &b[BUF_COEF], s->coef);
+            if (rc)
+                return rc;
+            scale = b[BUF_COEF].cpu;
+            memset(scale, 0, s->coef);
+            for (i = 0; i < r->n; i++)
+                scale[(i / 8) * 32 + 24 + i % 8] = 1;
+            a.coef = b[BUF_COEF].dma;
+            r->words = i8_matrix_program(cmd, a, r->m, r->k, r->n);
+        } else if (r->op == ONPU_W4A16) {
+            r->words = vector_program(cmd, a, r->k, r->n, 4);
+        } else {
+            r->words = fp16_program(cmd, r->m, r->k, r->n, a.x, a.w, a.y, r->core);
+        }
         return 0;
     }
     for (i = 0; i < BUF_COUNT; i++) {
@@ -393,8 +421,9 @@ int onpu_run_jobs(struct onpu *n, struct onpu_run *r, struct onpu_pair *pair)
 
 /* All offsets are relative to this fd. The same input or weights can be read
  * by both cores, but no output may intersect any other live range. */
-int onpu_direct_run(struct onpu_file *ctx, const struct onpu_direct *req)
+int onpu_direct_run(struct onpu_file *ctx, const struct onpu_direct *req, u32 op)
 {
+    bool exclusive = req->count == 2 || op != ONPU_FP16;
     struct onpu_pair pair = {};
     struct layout s[2] = {};
     struct onpu *n = ctx->n;
@@ -411,7 +440,7 @@ int onpu_direct_run(struct onpu_file *ctx, const struct onpu_direct *req)
         u32 *addr[] = { &s[i].mapped.x, &s[i].mapped.w, &s[i].mapped.y };
         u32 sizes[3];
 
-        pair.job[i] = (struct onpu_run){ .op = ONPU_FP16, .core = i,
+        pair.job[i] = (struct onpu_run){ .op = op, .core = i,
             .m = t->m, .k = t->k, .n = t->n };
         rc = validate(&pair.job[i], &s[i], true);
         if (rc)
@@ -428,8 +457,21 @@ int onpu_direct_run(struct onpu_file *ctx, const struct onpu_direct *req)
             if (slot >= ONPU_SLOTS || !IS_ALIGNED(local, 64))
                 goto out;
             b = &ctx->slot[slot];
-            if (!b->cpu || local + sizes[j] > b->bytes)
+            if ((!b->cpu && !b->attach) || local + sizes[j] > b->bytes)
                 goto out;
+            if (b->attach) {
+                long ready;
+
+                if (j != 0)
+                    goto out;
+                ready = dma_resv_wait_timeout(b->attach->dmabuf->resv,
+                          DMA_RESV_USAGE_WRITE, true, msecs_to_jiffies(2000));
+                if (ready <= 0) {
+                    rc = ready ? (int)ready : -ETIMEDOUT;
+                    goto out;
+                }
+                dma_sync_sgtable_for_device(n->dev, b->sgt, DMA_TO_DEVICE);
+            }
             for (k = 0; k < 3*i+j; k++)
                 if ((k % 3 == 2 || j == 2) && start[k] < off[j] + sizes[j] &&
                     off[j] < start[k] + len[k])
@@ -446,10 +488,10 @@ out:
         return rc;
     if (mutex_lock_interruptible(&n->cores[0].lane))
         return -ERESTARTSYS;
-    if (req->count == 2)
+    if (exclusive)
         mutex_lock_nested(&n->cores[1].lane, SINGLE_DEPTH_NESTING);
     rc = dispatch(n, pair.job, req->count == 2 ? &pair : NULL, s, req->count);
-    if (req->count == 2)
+    if (exclusive)
         mutex_unlock(&n->cores[1].lane);
     mutex_unlock(&n->cores[0].lane);
     return rc;

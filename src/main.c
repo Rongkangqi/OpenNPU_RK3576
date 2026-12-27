@@ -33,6 +33,12 @@ int dual_demo(void);
 int yolo_demo(const char *,const char *);
 int qwen_demo(const char *,const char *,const char *);
 int main(int argc,char **argv){
+#ifdef A1_OPEN
+    int gqa_test(void);
+    if(argc==2&&!strcmp(argv[1],"gqa"))return gqa_test();
+    int camera_demo(const char *,const char *,const char *);
+    if(argc==5&&!strcmp(argv[1],"camera"))return camera_demo(argv[2],argv[3],argv[4]);
+#endif
     if((argc==5&&!strcmp(argv[1],"qwen"))||(argc==4&&!strcmp(argv[1],"yolo"))){
         struct timespec a,b;
         clock_gettime(CLOCK_MONOTONIC,&a);
@@ -59,5 +65,5 @@ int main(int argc,char **argv){
     if(argc==2 && !strcmp(argv[1],"test")){
         return test(64,64,64,1)||test(1,768,768,2)||test(13,37,19,3)||test(173,768,80,4);
     }
-    puts("a1 probe | smoke | test | split | digits | lm | fir | int8 | tensor | spatial | dual | int4 | yolo WEIGHTS RGB | qwen MODEL IDS STEPS");return 2;
+    puts("a1 probe | smoke | test | split | digits | lm | fir | int8 | tensor | spatial | dual | int4\nIndependent backend also supports gqa and camera WEIGHTS DEVICE FRAMES\n | yolo WEIGHTS RGB | qwen MODEL IDS STEPS");return 2;
 }

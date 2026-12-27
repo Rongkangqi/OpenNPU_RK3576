@@ -27,7 +27,7 @@ void a1_graph_free(A1Graph *g){
 
 static int infer(A1Graph *g,unsigned i,A1Node op){
     struct slot *s=g->slots+i;
-    if((op.kind==A1_G_INPUT)!=(i==0)||op.kind<A1_G_INPUT||op.kind>A1_G_RMSNORM)return -1;
+    if((op.kind==A1_G_INPUT)!=(i==0)||op.kind<A1_G_INPUT||op.kind>A1_G_ADD_RELU)return -1;
     if(op.kind!=A1_G_MM&&(op.backend!=A1_CPU||op.core))return -1;
     size_t dim[]={op.rows,op.cols};
     if(op.kind<=A1_G_CONST){
@@ -43,7 +43,7 @@ static int infer(A1Graph *g,unsigned i,A1Node op){
             if(op.core&&!cache)return -1;
             if(cache&&dim[0]*((dim[1]+31)&~(size_t)31)>131072)return -1;
             dim[1]=b->dim[1];
-        }else if(op.kind<=A1_G_MUL){
+        }else if(op.kind<=A1_G_MUL||op.kind==A1_G_ADD_RELU){
             for(unsigned axis=0;axis<2;axis++){
                 size_t x=a->dim[axis],y=b->dim[axis];
                 if(x!=y&&x!=1&&y!=1)return -1;
@@ -107,6 +107,15 @@ int a1_graph_run(A1Graph *g,const float *input,size_t in_len,float *output,size_
         case A1_G_ADD: case A1_G_MUL:
             rc=a1_binary(y,a,b,op.kind==A1_G_ADD?A1_ADD:A1_MUL);
             break;
+        case A1_G_ADD_RELU:
+            // Graph-owned slots are dense two-dimensional arrays.
+            for(size_t row=0;row<y.dim[0];row++)for(size_t col=0;col<y.dim[1];col++){
+                float av=a.p[(a.dim[0]==1?0:row)*a.dim[1]+(a.dim[1]==1?0:col)];
+                float bv=b.p[(b.dim[0]==1?0:row)*b.dim[1]+(b.dim[1]==1?0:col)];
+                if(!isfinite(av+bv))return -1;
+                y.p[row*y.dim[1]+col]=fmaxf(0,av+bv);
+            }
+            rc=0;break;
         case A1_G_RELU: rc=a1_unary(y,a,A1_RELU,0);break;
         case A1_G_SILU: rc=a1_unary(y,a,A1_SILU,0);break;
         case A1_G_SOFTMAX: rc=a1_unary(y,a,A1_SOFTMAX,0);break;

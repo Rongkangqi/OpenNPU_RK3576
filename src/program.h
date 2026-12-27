@@ -90,6 +90,26 @@ static inline unsigned conv_program(u64 *cmd,struct a1_addrs b,unsigned h,unsign
     return len;
 }
 
+// INT8 1x1 convolution over a 4-wide input cube with the full INT32 writer.
+// Layout and output configuration adapted from rocket-userspace (MIT).
+static inline unsigned i8_matrix_program(u64 *cmd,struct a1_addrs b,unsigned m,unsigned k,unsigned n){
+    unsigned len=conv_program(cmd,b,m/4,4,k,n,1,0);
+    for(unsigned i=0;i<len;i++){
+        unsigned reg=(uint16_t)cmd[i];
+        u32 v=cmd[i]>>16;
+        switch(reg){
+        case 0x4010:v=0xa0000002;break;
+        case 0x4030:v=((n-1)<<16)|0x310;break;
+        case 0x4038:v=0x53;break;
+        case 0x4044:v=2;break;
+        case 0x4050:v=0x23333;break;
+        case 0x40b8:v=3*m;break;
+        }
+        cmd[i]=wr(cmd[i]>>48,reg,v);
+    }
+    return len;
+}
+
 static inline unsigned pool_program(u64 *cmd,struct a1_addrs b,unsigned h,unsigned w,unsigned channels){
     unsigned area=w*h;
     const u32 dest=area/4*16;

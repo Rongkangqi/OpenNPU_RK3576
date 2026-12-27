@@ -10,7 +10,7 @@ typedef struct {
     unsigned slots, used, cursor, tiles;
     unsigned jobs[2], rows, cols;
     unsigned char *map[ONPU_SLOTS];
-    uint32_t cache[1024];
+    uint32_t cache[4608];
     size_t loaded;
 } A1Dma;
 

@@ -24,7 +24,8 @@ static int mode;
 #endif
 static unsigned tasks;
 static const unsigned char *cursor;
-static float keys[L][CTX*KV], values[L][CTX*KV];
+static float (*keys)[CTX*KV],(*values)[CTX*KV];
+static int use_gqa;
 static float x[CTX*D], normed[CTX*D], query[CTX*D], context[CTX*D], delta[CTX*D];
 static float gate[CTX*H], up[CTX*H], logits[V];
 static const void *take(size_t bytes){
@@ -38,9 +39,16 @@ static double now(void){
     clock_gettime(CLOCK_MONOTONIC,&ts);
     return ts.tv_sec + ts.tv_nsec*1e-9;
 }
+#ifdef A1_OPEN
+#include "w4.h"
+#include "gqa.h"
+#endif
 // Each weight tile is already in [N/16,K/32,16,32] order.
 // The mapped model is read-only. DMA addresses always refer to driver-owned BOs.
 static int dense(int m,int k,int n,const float *a,float *out){
+#ifdef A1_OPEN
+    if(w4)return dense4(m,k,n,a,out);
+#endif
     __fp16 *in=bo[X].ptr;
     float *res=bo[Y].ptr;
 #ifdef A1_OPEN
@@ -126,28 +134,86 @@ static void attention(int layer,int pos,const float *q,float *out){
         }
     }
 }
+#ifdef A1_OPEN
+// Compare QK, causal masking, softmax denominator and PV with the unfused CPU path.
+// Use an already populated prefix followed by a small decode, then a full prefill.
+int gqa_test(void){
+    static float k[CTX*KV],v[CTX*KV],ref[CTX*D];
+    keys=&k;values=&v;
+    if(a1_dma_init(&dma,1))return 2;
+    span=128;
+    unsigned state=42;
+    for(int i=0;i<CTX*KV;i++){
+        state=1664525u*state+1013904223u;k[i]=((int)(state>>24)-128)/64.f;
+        state=1664525u*state+1013904223u;v[i]=((int)(state>>24)-128)/64.f;
+    }
+    for(int i=0;i<CTX*D;i++){
+        state=1664525u*state+1013904223u;query[i]=((int)(state>>24)-128)/64.f;
+    }
+    int rc=2;
+    const int sizes[]={63,1,64,128};
+    int start=0;
+    for(int s=0;s<4;s++){
+        int m=sizes[s],repeat=8;
+        double t=now();
+        for(int r=0;r<repeat;r++)
+            for(int i=0;i<m;i++)attention(0,start+i,query+i*D,ref+i*D);
+        double cpu=now()-t;
+        t=now();
+        for(int r=0;r<repeat;r++)
+            if(gqa(0,start,m,k+start*KV,v+start*KV))goto done;
+        double elapsed=now()-t;
+        float err=0;
+        for(int j=0;j<m*D;j++){
+            if(!isfinite(context[j]))goto done;
+            err=fmaxf(err,fabsf(ref[j]-context[j]));
+        }
+        printf("GQA_TEST start=%d rows=%d max_abs=%.7f cpu_us=%.1f hybrid_us=%.1f speedup=%.3f\n",
+               start,m,err,1e6*cpu/repeat,1e6*elapsed/repeat,cpu/elapsed);
+        if(err>.003f)goto done;
+        start=(start+m)%128;
+    }
+    puts("GQA_PASS");rc=0;
+done:
+    a1_dma_close(&dma);
+    return rc;
+}
+#endif
 static int forward(const unsigned char *file,const int *ids,int start,int m){
     cursor=file+8;
 #ifdef A1_OPEN
     dma.cursor=0;
 #endif
-    const __fp16 *embedding=take(2u*D*V);
-    for(int i=0;i<m;i++)for(int j=0;j<D;j++)x[i*D+j]=embedding[ids[i]*D+j];
+#ifdef A1_OPEN
+    if(w4){
+        const unsigned char *table=take((D/128)*68u*V);
+        for(int i=0;i<m;i++)embedding4(table,ids[i],x+i*D);
+    }else
+#endif
+    {
+        const __fp16 *embedding=take(2u*D*V);
+        for(int i=0;i<m;i++)for(int j=0;j<D;j++)x[i*D+j]=embedding[ids[i]*D+j];
+    }
     for(int l=0;l<L;l++){
         const float *wa=take(4*D),*wf=take(4*D);
         const float *bq=take(4*D),*bk=take(4*KV),*bv=take(4*KV);
+        float *kp=use_gqa?keys[0]:keys[l]+start*KV;
+        float *vp=use_gqa?values[0]:values[l]+start*KV;
         norm(m,x,wa,normed);
         if(dense(m,D,D,normed,query)||
-           dense(m,D,KV,normed,keys[l]+start*KV)||
-           dense(m,D,KV,normed,values[l]+start*KV))return -1;
+           dense(m,D,KV,normed,kp)||
+           dense(m,D,KV,normed,vp))return -1;
         for(int i=0;i<m;i++){
             int pos=start+i;
-            float *q=query+i*D,*k=keys[l]+pos*KV,*v=values[l]+pos*KV;
+            float *q=query+i*D,*k=kp+i*KV,*v=vp+i*KV;
             for(int j=0;j<D;j++)q[j]+=bq[j];
             for(int j=0;j<KV;j++){k[j]+=bk[j];v[j]+=bv[j];}
             rotate(q,14,pos);rotate(k,2,pos);
-            attention(l,pos,q,context+i*D);
+            if(!use_gqa)attention(l,pos,q,context+i*D);
         }
+#ifdef A1_OPEN
+        if(use_gqa&&gqa(l,start,m,kp,vp))return -1;
+#endif
         if(dense(m,D,D,context,delta))return -1;
         for(int i=0;i<m*D;i++)x[i]+=delta[i];
         norm(m,x,wf,normed);
@@ -162,6 +228,7 @@ static int forward(const unsigned char *file,const int *ids,int start,int m){
     for(int i=1;i<V;i++)if(logits[i]>logits[next])next=i;
     return next;
 }
+static size_t model_size;
 static int generate(const unsigned char *file,int *ids,int count,int limit){
     printf("PROMPT");
     for(int i=0;i<count;i++)printf(" %d",ids[i]);
@@ -171,7 +238,7 @@ static int generate(const unsigned char *file,int *ids,int count,int limit){
     while(done<limit){
         double t=now();
         int next=forward(file,ids+start,start,m);
-        if(next<0||cursor-file!=1260477960){
+        if(next<0||(size_t)(cursor-file)!=model_size){
             fprintf(stderr,"forward failed at step=%d tasks=%u\n",done,tasks);
             return 2;
         }
@@ -186,7 +253,7 @@ static int generate(const unsigned char *file,int *ids,int count,int limit){
         if(next==151645||next==151643)break;
     }
     printf("Qwen2.5-0.5B layers=%d generated=%d cached=%d kv_bytes=%d npu_tasks=%u ms=%.2f\n",
-           L,done,start,2*L*start*KV*4,
+           L,done,start,2*L*start*(use_gqa?144*2:KV*4),
 #ifdef A1_OPEN
            mode?dma.jobs[0]+dma.jobs[1]:tasks,
 #else
@@ -216,20 +283,40 @@ int qwen_demo(const char *model,const char *prompt,const char *steps){
     int file=open(model,O_RDONLY);
     struct stat info;
     if(file<0){perror(model);return 2;}
-    if(fstat(file,&info)||info.st_size!=1260477960){
+    if(fstat(file,&info)){close(file);return 2;}
+    model_size=info.st_size;
+#ifdef A1_OPEN
+    w4=model_size==335024648;
+    if(!w4)
+#endif
+    if(model_size!=1260477960){
         fprintf(stderr,"invalid model size\n");close(file);return 2;
     }
     const unsigned char *data=mmap(NULL,info.st_size,PROT_READ,MAP_PRIVATE,file,0);
     close(file);
     if(data==MAP_FAILED){perror("model mmap");return 2;}
     tasks=0;
-    if(memcmp(data,"A1QW2501",8))goto unmap;
+    const char *magic="A1QW2501";
+#ifdef A1_OPEN
+    if(w4)magic="A1QW4G01";
+    use_gqa=getenv("A1_GQA")&&strcmp(getenv("A1_GQA"),"0");
+    w4_jobs=attention_jobs=0;
+    span=(count+limit+31)&~31;
+    if(span<64)span=64;
+#endif
+    keys=calloc(use_gqa?1:L,sizeof *keys);
+    values=calloc(use_gqa?1:L,sizeof *values);
+    if(!keys||!values||memcmp(data,magic,8))goto unmap;
 #ifdef A1_OPEN
     mode=a1_dma_mode();
-    if(mode<0)goto unmap;
+    if(mode<0||(!mode&&w4)||(mode!=2&&use_gqa)){
+        fprintf(stderr,"W4 needs DMA, GQA needs auto mode\n");goto unmap;
+    }
     if(mode){
         if(a1_dma_init(&dma,mode==2))goto unmap;
         rc=generate(data,ids,count,(int)limit);
+        if(w4)printf("W4 groups=%u jobs=%u model=%zu\n",dma.tiles,w4_jobs,model_size);
+        if(use_gqa)printf("GQA jobs=%u span=%u packed_bytes=%u\n",attention_jobs,span,2*L*span*144*2);
         a1_dma_stats(&dma);
         a1_dma_close(&dma);
         goto unmap;
@@ -242,6 +329,7 @@ int qwen_demo(const char *model,const char *prompt,const char *steps){
 release:
     a1_release(fd,bo,NB);
 unmap:
+    free(keys);free(values);
     munmap((void *)data,info.st_size);
     return rc;
 }

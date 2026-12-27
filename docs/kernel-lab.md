@@ -69,10 +69,11 @@ make open CC="zig cc -target aarch64-linux-gnu.2.28"
 
 | 产物 | 说明 |
 |---|---|
-| a1-open | 只使用 ONPU_INFO 和 ONPU_RUN 的命令行程序 |
+| a1-open | 独立驱动命令行，FP16 默认使用 ONPU_DIRECT |
 | liba1-open.so | 独立后端的动态库 |
 | compute-open | 链接独立库的残差与流式 FIR 示例 |
 | open-abi | 直接调用新 ioctl，检查错误码和多进程结果 |
+| open-dma | 映射边界、两核共读权重与文件隔离 |
 | open-pair | ONPU_PAIR 两核时间对照和逐个输出比对 |
 
 ## 3. 在原系统上做一次性启动验证
@@ -124,6 +125,8 @@ LD_LIBRARY_PATH=. ./compute-open
 sh open-run.sh > open.log 2>&1
 tail -6 open.log
 ```
+
+`open-run.sh` 固定使用 `A1_MODE=copy` 以复核历史计数。测试新版映射和双核模型时按[第十三阶段](fast.md)另跑 `fast-run.sh`。
 
 五个模型文件齐全后可运行 `sh open-run.sh --models > open-full.log 2>&1`。将日志通过 adb pull 取回电脑，用下面的命令复核。最后一条只在本机 bin 目录中的构建产物与板端相同的情况下使用。
 

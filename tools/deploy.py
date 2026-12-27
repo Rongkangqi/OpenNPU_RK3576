@@ -30,7 +30,7 @@ def main():
         return subprocess.check_output(adb+["shell", command], encoding="ascii").strip()
 
     if args.open:
-        programs = ["a1-open", "compute-open", "open-abi", "open-pair"]
+        programs = ["a1-open", "compute-open", "open-abi", "open-pair", "open-dma"]
         extra = ["liba1-open.so", "opennpu_rk3576.ko"]
         script = "open-run.sh"
         dt = "/sys/bus/platform/devices/27700000.npu"
@@ -41,7 +41,7 @@ def main():
         dt = "/sys/class/drm/card1/device"
     files = [root/"bin"/name for name in programs+extra] + [root/"tests"/script]
     if args.open:
-        files.append(root/"tests"/"pair-run.sh")
+        files.extend(root/"tests"/name for name in ("pair-run.sh","fast-run.sh"))
     if args.models:
         files += [args.models/name for name in ("yolo.weights", "dog.rgb", "qwen.bin", "zh.txt", "prompt.txt")]
     for f in files:
@@ -70,7 +70,11 @@ def main():
     if args.open:
         print("insmod ./opennpu_rk3576.ko")
         print("./a1-open probe")
+        print("./open-dma")
+        print("A1_TRACE=1 ./a1-open split")
         print("sh pair-run.sh")
+        if args.models:
+            print("sh fast-run.sh > fast.log 2>&1")
     print("sh "+script+(" --models" if args.models else ""))
 
 

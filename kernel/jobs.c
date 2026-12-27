@@ -12,13 +12,14 @@
 
 struct layout {
     u32 x, w, y, coef, irq;
+    struct a1_addrs mapped;
 };
 
 /* Check the factors before any product. The largest tensor is 16 MiB.
  * Shapes are already padded, and not a single address is taken from a
  * command stream supplied by an application.
  */
-static int validate(const struct onpu_run *r, struct layout *s)
+static int validate(const struct onpu_run *r, struct layout *s, bool direct)
 {
     u32 m = r->m, k = r->k, n = r->n, w = r->width, f = r->kernel;
 
@@ -71,6 +72,8 @@ static int validate(const struct onpu_run *r, struct layout *s)
     default:
         return -EINVAL;
     }
+    if (direct) /* offsets have a separate validation path */
+        return 0;
     if (!r->x || !r->y || (s->w && !r->weights) ||
         !access_ok(u64_to_user_ptr(r->x), s->x) ||
         !access_ok(u64_to_user_ptr(r->y), s->y) ||
@@ -127,6 +130,16 @@ static int prepare(struct onpu *n, struct onpu_run *r, const struct layout *s)
     int rc;
     u32 sizes[BUF_COUNT] = { SZ_4K, s->x, s->w, s->y, s->coef };
 
+    if (s->mapped.x) {
+        rc = reserve(n, &b[BUF_CMD], SZ_4K);
+        if (rc)
+            return rc;
+        cmd = b[BUF_CMD].cpu;
+        memset(cmd, 0, SZ_4K);
+        a = s->mapped;
+        r->words = fp16_program(cmd, r->m, r->k, r->n, a.x, a.w, a.y, r->core);
+        return 0;
+    }
     for (i = 0; i < BUF_COUNT; i++) {
         rc = reserve(n, &b[i], sizes[i]);
         if (rc)
@@ -333,6 +346,8 @@ static int dispatch(struct onpu *n, struct onpu_run *r, struct onpu_pair *pair,
     if (rc)
         return rc;
     dma_rmb();
+    if (s->mapped.x)
+        return 0;
     for (i = 0; i < count; i++) {
         void *y = n->cores[r[i].core].buf[BUF_Y].cpu;
 
@@ -358,7 +373,7 @@ int onpu_run_jobs(struct onpu *n, struct onpu_run *r, struct onpu_pair *pair)
         if (pair && (r[i].core != i || r[i].op != ONPU_FP16 ||
                      pair->start_ns[i] || pair->irq_ns[i] || pair->post_start[i]))
             return -EINVAL;
-        rc = validate(&r[i], &s[i]);
+        rc = validate(&r[i], &s[i], false);
         if (rc)
             return rc;
     }
@@ -373,5 +388,69 @@ int onpu_run_jobs(struct onpu *n, struct onpu_run *r, struct onpu_pair *pair)
     if (both)
         mutex_unlock(&n->cores[1].lane);
     mutex_unlock(first);
+    return rc;
+}
+
+/* All offsets are relative to this fd. The same input or weights can be read
+ * by both cores, but no output may intersect any other live range. */
+int onpu_direct_run(struct onpu_file *ctx, const struct onpu_direct *req)
+{
+    struct onpu_pair pair = {};
+    struct layout s[2] = {};
+    struct onpu *n = ctx->n;
+    u32 start[6], len[6];
+    unsigned int i, j, k;
+    int rc = 0;
+
+    if (!req->count || req->count > 2 || req->reserved)
+        return -EINVAL;
+    mutex_lock(&ctx->lock);
+    for (i = 0; i < req->count; i++) {
+        const struct onpu_tile *t = &req->tile[i];
+        u32 off[] = { t->x, t->w, t->y };
+        u32 *addr[] = { &s[i].mapped.x, &s[i].mapped.w, &s[i].mapped.y };
+        u32 sizes[3];
+
+        pair.job[i] = (struct onpu_run){ .op = ONPU_FP16, .core = i,
+            .m = t->m, .k = t->k, .n = t->n };
+        rc = validate(&pair.job[i], &s[i], true);
+        if (rc)
+            goto out;
+        sizes[0] = s[i].x;
+        sizes[1] = s[i].w;
+        sizes[2] = s[i].y;
+        for (j = 0; j < 3; j++) {
+            unsigned int slot = off[j] / ONPU_STRIDE;
+            unsigned int local = off[j] % ONPU_STRIDE;
+            struct onpu_buffer *b;
+
+            rc = -EINVAL;
+            if (slot >= ONPU_SLOTS || !IS_ALIGNED(local, 64))
+                goto out;
+            b = &ctx->slot[slot];
+            if (!b->cpu || local + sizes[j] > b->bytes)
+                goto out;
+            for (k = 0; k < 3*i+j; k++)
+                if ((k % 3 == 2 || j == 2) && start[k] < off[j] + sizes[j] &&
+                    off[j] < start[k] + len[k])
+                    goto out;
+            start[3*i+j] = off[j];
+            len[3*i+j] = sizes[j];
+            *addr[j] = b->dma + local;
+        }
+    }
+    rc = 0;
+out:
+    mutex_unlock(&ctx->lock);
+    if (rc)
+        return rc;
+    if (mutex_lock_interruptible(&n->cores[0].lane))
+        return -ERESTARTSYS;
+    if (req->count == 2)
+        mutex_lock_nested(&n->cores[1].lane, SINGLE_DEPTH_NESTING);
+    rc = dispatch(n, pair.job, req->count == 2 ? &pair : NULL, s, req->count);
+    if (req->count == 2)
+        mutex_unlock(&n->cores[1].lane);
+    mutex_unlock(&n->cores[0].lane);
     return rc;
 }

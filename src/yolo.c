@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // YOLOv3-tiny. Standard Darknet weights, 416 x 416 RGB, one image, two heads.
 #include "plan.h"
+#include "proof.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,6 +10,58 @@
 #include <time.h>
 typedef struct { int d,c; float *p; } Map;
 static unsigned calls,layers;
+#ifdef A1_OPEN
+#include "dma.h"
+static A1Dma dma;
+static int mode;
+
+// Pack the original Darknet [N,K] tensor directly into the DMA window.
+// One K slice is reused across all image positions in the layer.
+static void direct_conv(Map a,Map y,const float *w,int f,int off,int kk,int tile){
+    int c=a.c,k=c*f*f,n=y.c,d=a.d,m=d*d;
+    int K=(kk+31)&~31,N=n<64?64:(n+15)&~15;
+    __fp16 *packed=A1_WEIGHT(&dma),*x=A1_INPUT(&dma);
+    float *result=A1_OUTPUT(&dma);
+    for(int j=0;j<N;j+=16)
+        for(int z=0;z<K;z+=32)
+            for(int u=j;u<j+16;u++)
+                for(int v=z;v<z+32;v++)
+                    *packed++=u<n&&v<kk?w[u*k+off+v]:0;
+    // Each output pixel samples one or nine adjacent points per channel.
+    // Precompute the gather indices once per K slice, including split channels.
+    int gather[768];
+    for(int t=0;t<kk;t++){
+        int z=off+t;
+        gather[t]=((z/f)%f-f/2)*d*c+(z%f-f/2)*c+z/(f*f);
+    }
+    for(int start=0;start<m;start+=tile){
+        int r=m-start<tile?m-start:tile;
+        for(int i=0;i<r;i++){
+            int row=(start+i)/d,col=(start+i)%d;
+            __fp16 *dst=x+i*K;
+            const float *src=a.p+(start+i)*c;
+            if(f==1){
+                for(int t=0;t<kk;t++)dst[t]=src[off+t];
+            }else if(row&&col&&row+1<d&&col+1<d){
+                for(int t=0;t<kk;t++)dst[t]=src[gather[t]];
+            }else{
+                for(int t=0;t<kk;t++){
+                    int z=off+t,py=row+(z/3)%3-1,px=col+z%3-1;
+                    dst[t]=(py<0||py>=d||px<0||px>=d)?0:src[gather[t]];
+                }
+            }
+            for(int t=kk;t<K;t++)dst[t]=0;
+        }
+        if(a1_dma_run(&dma,r,K,N,A1_W))exit(2);
+        int left=a1_dma_left(&dma,r,N);
+        for(int i=0;i<r;i++){
+            float *dst=y.p+(start+i)*n;
+            for(int j=0;j<n&&j<left;j++)dst[j]+=result[i*left+j];
+            for(int j=left;j<n;j++)dst[j]+=result[r*left+i*(N-left)+j-left];
+        }
+    }
+}
+#endif
 static void *array(size_t count){
     void *p=calloc(count,sizeof(float));
     if(!p){perror("allocation");exit(2);}
@@ -39,6 +92,9 @@ static Map conv(FILE *f,Map a,int n,int kernel){
         if(tile>1024)tile=1024;
         if(tile>m)tile=m;
         if(tile*n>262144)tile=262144/n;
+#ifdef A1_OPEN
+        if(mode){direct_conv(a,y,w,kernel,off,kk,tile);continue;}
+#endif
         float *wt=array(kk*n),*x=array(tile*kk),*out=array(tile*n);
         for(int j=0;j<n;j++)for(int t=0;t<kk;t++)wt[t*n+j]=w[j*k+off+t];
         A1Plan *plan=a1_plan_new(tile,kk,n,wt,0);
@@ -135,6 +191,10 @@ int yolo_demo(const char *weights,const char *rgb){
     struct timespec t0,t1;
     clock_gettime(CLOCK_MONOTONIC,&t0);
     calls=layers=0;
+#ifdef A1_OPEN
+    mode=a1_dma_mode();
+    if(mode<0||(mode&&a1_dma_init(&dma,mode==2)))exit(2);
+#endif
     for(int i=0;i<6;i++){
         Map b=conv(f,a,16<<i,3);free(a.p);
         if(i==4)skip=b;
@@ -158,6 +218,11 @@ int yolo_demo(const char *weights,const char *rgb){
     fclose(f);
     Box boxes[2535];
     int count=0,kept=0;
+    if(getenv("A1_PROOF")){
+        uint64_t h=fingerprint(FP_INITIAL,h1.p,4*h1.d*h1.d*h1.c);
+        h=fingerprint(h,h2.p,4*h2.d*h2.d*h2.c);
+        printf("HEADS %016llx\n",(unsigned long long)h);
+    }
     detect(h1,boxes,&count);detect(h2,boxes,&count);free(h1.p);free(h2.p);
     qsort(boxes,count,sizeof(Box),order);
     for(int i=0;i<count;i++){
@@ -168,6 +233,13 @@ int yolo_demo(const char *weights,const char *rgb){
         printf("BOX %d %.7f %.7f %.7f %.7f %.7f\n",box.cls,box.score,box.x1,box.y1,box.x2,box.y2);
         kept++;
     }
+#ifdef A1_OPEN
+    if(mode){
+        calls=dma.jobs[0]+dma.jobs[1];
+        a1_dma_stats(&dma);
+        a1_dma_close(&dma);
+    }
+#endif
     clock_gettime(CLOCK_MONOTONIC,&t1);
     printf("YOLOv3-tiny layers=%u npu_tasks=%u boxes=%d elapsed_ms=%.2f\n",
        layers,calls,kept,(t1.tv_sec-t0.tv_sec)*1000.+(t1.tv_nsec-t0.tv_nsec)/1e6);

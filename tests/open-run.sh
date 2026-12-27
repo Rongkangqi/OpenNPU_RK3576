@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Start with opennpu_rk3576.ko already bound. Never unbind the factory driver.
 set -eu
+# Preserve the reference workload and its fixed per-core counters.
+export A1_MODE=copy
 device=/sys/bus/platform/devices/27700000.npu
 test ! -d /sys/bus/platform/drivers/RKNPU
 test ! -e /dev/dri/card1

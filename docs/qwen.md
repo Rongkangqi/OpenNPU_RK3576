@@ -1,5 +1,7 @@
 # 第九阶段 · 在板上运行 Qwen2.5-0.5B-Instruct
 
+> 本课保留原系统实验及数据准备步骤。使用独立驱动时，请接着阅读[第十三阶段的 DMA 映射与双核推理](fast.md)。
+
 [板端推理](../src/qwen.c) · [主机打包与校验](../tools/qwen.py) · [中文记录](../tests/qwen-zh.log) · [英文记录](../tests/qwen.log)
 
 目标是跟着一个 token 看完 24 层 Transformer，理解预填充和增量解码为什么能共用同一套矩阵指令。模型来自 [Qwen 官方 Q8_0 GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF)，分词来自 [官方 tokenizer.json](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/tokenizer.json)。文件由读者按模型发布条款自行获取。本仓库没有重发权重。

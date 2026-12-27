@@ -3,11 +3,11 @@ CFLAGS = -std=gnu11 -Wall -Wextra -O2
 LIBSRC = src/a1.c src/bsp.c src/quant.c src/plan.c src/spatial.c src/tensor.c src/graph.c
 CLI = tests/dual.c tests/spatial.c tests/tensor.c src/examples.c src/yolo.c src/qwen.c src/main.c
 HEADERS = $(wildcard src/*.h) kernel/opennpu_uapi.h
-OPEN = $(subst src/bsp.c,src/open.c,$(LIBSRC))
+OPEN = src/dma.c $(subst src/bsp.c,src/open.c,$(LIBSRC))
 
 .PHONY: all open
 all: bin/a1 bin/liba1.so bin/compute bin/inspect open
-open: bin/a1-open bin/liba1-open.so bin/compute-open bin/open-abi bin/open-pair
+open: bin/a1-open bin/liba1-open.so bin/compute-open bin/open-abi bin/open-pair bin/open-dma
 
 bin:
 	mkdir -p bin
@@ -34,4 +34,7 @@ bin/open-abi: tests/open-abi.c kernel/opennpu_uapi.h | bin
 	$(CC) $(CFLAGS) $< -o $@
 
 bin/open-pair: tests/open-pair.c kernel/opennpu_uapi.h | bin
+	$(CC) $(CFLAGS) $< -o $@
+
+bin/open-dma: tests/open-dma.c kernel/opennpu_uapi.h | bin
 	$(CC) $(CFLAGS) $< -o $@

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Fixed Qwen2.5 0.5B Instruct, FP16 weights packed by tools/qwen.py.
-// Single CLI stream. All dense projections, including the LM head, run on core 0.
+// Single CLI stream. The DMA backend distributes projections, including the LM head.
 #include "transport.h"
+#include "proof.h"
 #include <fcntl.h>
 #include <math.h>
 #include <stdio.h>
@@ -16,6 +17,11 @@ enum { D=896, KV=128, H=4864, V=151936, L=24, CTX=128, TILE=1024 };
 enum { NB=Y+1 };
 static struct bo bo[NB];
 static int fd;
+#ifdef A1_OPEN
+#include "dma.h"
+static A1Dma dma;
+static int mode;
+#endif
 static unsigned tasks;
 static const unsigned char *cursor;
 static float keys[L][CTX*KV], values[L][CTX*KV];
@@ -37,6 +43,9 @@ static double now(void){
 static int dense(int m,int k,int n,const float *a,float *out){
     __fp16 *in=bo[X].ptr;
     float *res=bo[Y].ptr;
+#ifdef A1_OPEN
+    if(mode){in=A1_INPUT(&dma);res=A1_OUTPUT(&dma);}
+#endif
     for(int j=0;j<n;j+=TILE){
         int cols=min(TILE,n-j);
         for(int z=0;z<k;z+=TILE){
@@ -49,18 +58,29 @@ static int dense(int m,int k,int n,const float *a,float *out){
                 }
             }
             size_t bytes=2*depth*cols;
-            memcpy(bo[W].ptr,take(bytes),bytes);
-            memset(res,0xff,m*cols*4);
+            unsigned left=cols;
 #ifdef A1_OPEN
-            if(a1_open_run(fd,bo,(struct onpu_run){
-                .op=ONPU_FP16,.m=m,.k=depth,.n=cols}))return -1;
-#else
-            emit(bo[CMD].ptr,m,depth,cols,bo[X].desc.dma,bo[W].desc.dma,bo[Y].desc.dma);
-            if(a1_submit(fd,bo+TASK,bo+CMD,RK3576_MM_FP16_OPS,0xd,0x300,0))return -1;
+            if(mode){
+                uint32_t offset;
+                if(a1_dma_weight(&dma,take(bytes),bytes,&offset) ||
+                   a1_dma_run(&dma,m,depth,cols,offset))return -1;
+                left=a1_dma_left(&dma,m,cols);
+            }else
 #endif
+            {
+                memcpy(bo[W].ptr,take(bytes),bytes);
+                memset(res,0xff,m*cols*4);
+#ifdef A1_OPEN
+                if(a1_open_run(fd,bo,(struct onpu_run){
+                    .op=ONPU_FP16,.m=m,.k=depth,.n=cols}))return -1;
+#else
+                emit(bo[CMD].ptr,m,depth,cols,bo[X].desc.dma,bo[W].desc.dma,bo[Y].desc.dma);
+                if(a1_submit(fd,bo+TASK,bo+CMD,RK3576_MM_FP16_OPS,0xd,0x300,0))return -1;
+#endif
+            }
             tasks++;
-            for(int row=0;row<m;row++)for(int u=0;u<cols;u++){
-                float v=res[row*cols+u];
+            for(int row=0;row<m;row++)for(unsigned u=0;u<(unsigned)cols;u++){
+                float v=res[u<left ? row*left+u : m*left+row*(cols-left)+u-left];
                 if(!isfinite(v))return -1;
                 float *p=out+row*n+j+u;
                 *p=z?*p+v:v;
@@ -108,6 +128,9 @@ static void attention(int layer,int pos,const float *q,float *out){
 }
 static int forward(const unsigned char *file,const int *ids,int start,int m){
     cursor=file+8;
+#ifdef A1_OPEN
+    dma.cursor=0;
+#endif
     const __fp16 *embedding=take(2u*D*V);
     for(int i=0;i<m;i++)for(int j=0;j<D;j++)x[i*D+j]=embedding[ids[i]*D+j];
     for(int l=0;l<L;l++){
@@ -152,6 +175,8 @@ static int generate(const unsigned char *file,int *ids,int count,int limit){
             fprintf(stderr,"forward failed at step=%d tasks=%u\n",done,tasks);
             return 2;
         }
+        if(getenv("A1_PROOF"))
+            printf("LOGITS %d %016llx\n",done,(unsigned long long)fingerprint(FP_INITIAL,logits,sizeof(logits)));
         start+=m;
         ids[start]=next;
         printf("STEP %d pos=%d id=%d logit=%.6f input_rows=%d ms=%.2f\n",
@@ -161,7 +186,13 @@ static int generate(const unsigned char *file,int *ids,int count,int limit){
         if(next==151645||next==151643)break;
     }
     printf("Qwen2.5-0.5B layers=%d generated=%d cached=%d kv_bytes=%d npu_tasks=%u ms=%.2f\n",
-           L,done,start,2*L*start*KV*4,tasks,1000*(now()-begin));
+           L,done,start,2*L*start*KV*4,
+#ifdef A1_OPEN
+           mode?dma.jobs[0]+dma.jobs[1]:tasks,
+#else
+           tasks,
+#endif
+           1000*(now()-begin));
     return 0;
 }
 int qwen_demo(const char *model,const char *prompt,const char *steps){
@@ -191,7 +222,20 @@ int qwen_demo(const char *model,const char *prompt,const char *steps){
     const unsigned char *data=mmap(NULL,info.st_size,PROT_READ,MAP_PRIVATE,file,0);
     close(file);
     if(data==MAP_FAILED){perror("model mmap");return 2;}
-    if(memcmp(data,"A1QW2501",8)||(fd=a1_device(0))<0)goto unmap;
+    tasks=0;
+    if(memcmp(data,"A1QW2501",8))goto unmap;
+#ifdef A1_OPEN
+    mode=a1_dma_mode();
+    if(mode<0)goto unmap;
+    if(mode){
+        if(a1_dma_init(&dma,mode==2))goto unmap;
+        rc=generate(data,ids,count,(int)limit);
+        a1_dma_stats(&dma);
+        a1_dma_close(&dma);
+        goto unmap;
+    }
+#endif
+    if((fd=a1_device(0))<0)goto unmap;
     size_t bytes[]={4096,4096,2*CTX*TILE+4096,2*TILE*TILE+4096,4*CTX*TILE+4096};
     for(int i=0;i<NB;i++)if(a1_alloc(fd,bo+i,bytes[i],i==TASK))goto release;
     rc=generate(data,ids,count,(int)limit);

@@ -1,5 +1,7 @@
 # 第八阶段 · 用真实照片跑 YOLOv3-tiny
 
+> 本课保留原系统实验及数据准备步骤。使用独立驱动时，请接着阅读[第十三阶段的 DMA 映射与双核推理](fast.md)。
+
 [板端 C 实现](../src/yolo.c) · [主机 FP32 对照](../tools/yolo.py) · [板测记录](../tests/yolo.log) · [对照结果](../tests/yolo-reference.txt)
 
 这个例子从一张 JPEG 开始，输出类别、分数和检测框。使用 [Darknet 原作者发布的权重](https://pjreddie.com/darknet/yolo/) 和 [固定网络结构](https://github.com/pjreddie/darknet/blob/master/cfg/yolov3-tiny.cfg)，不使用 RKNN 转换器。图片和权重需另行下载，各自的权利与仓库代码分开。

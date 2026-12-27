@@ -39,6 +39,18 @@ struct onpu_pair {
     __u32 serial, reserved;
 };
 
+/* Direct FP16. mmap offset = slot * ONPU_STRIDE. These offsets refer only
+ * to data within the same open file. count=1 uses core 0, count=2 both. */
+#define ONPU_STRIDE (16U << 20)
+#define ONPU_SLOTS 96
+struct onpu_tile {
+    __u32 m, k, n, x, w, y;
+};
+struct onpu_direct {
+    __u32 count, reserved;
+    struct onpu_tile tile[2];
+};
+#define ONPU_DIRECT _IOW('N', 0x33, struct onpu_direct)
 #define ONPU_PAIR _IOWR('N', 0x32, struct onpu_pair)
 #define ONPU_INFO _IOR('N', 0x30, struct onpu_info)
 #define ONPU_RUN  _IOWR('N', 0x31, struct onpu_run)

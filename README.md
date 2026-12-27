@@ -2,7 +2,9 @@
 
 在百问网 DshanPi A1 上学习如何直接驱动 RK3576 NPU。从第一笔矩阵乘法开始，拆开 122 个命令字，再读量化、卷积、双核调度、YOLO 检测和 Qwen 增量推理。可直接运行命令行实验，也能用 C 接口写自己的应用。
 
-**第十二阶段已在 DshanPi A1 上验证自编译内核与双核 FP16 并行。** Linux 6.1.75 编译时移除了 RKNPU。通过 `/dev/opennpu0` 运行两次完整回归，每次完成 9312 笔任务，包含矩阵、量化、卷积、四进程并发、YOLO 检测和 Qwen 中英文推理。两次正常启动都通过了内核配置和 boot 分区回读校验。
+**第十三阶段已在 DshanPi A1 实测 [DMA 零拷贝与双核模型推理](docs/fast.md)。** 独立驱动的 `a1-open` 默认自动拆分 FP16 矩阵。和同样使用 DMA 的单核相比，YOLOv3-tiny 达到 1.39 倍速度，Qwen2.5-0.5B 中文、英文任务分别达到 1.36 和 1.41 倍速度。零拷贝覆盖提交时的张量传输，首次载入权重和 CPU 布局转换仍有开销。[27 次推理存档](tests/fast.log)可在电脑上用 `python tests/fast-check.py` 复核。
+
+**第十二阶段验证了自编译内核与双核 FP16 并行。** Linux 6.1.75 编译时移除了 RKNPU。通过 `/dev/opennpu0` 运行两次完整回归，每次完成 9312 笔任务，包含矩阵、量化、卷积、四进程并发、YOLO 检测和 Qwen 中英文推理。两次正常启动都通过了内核配置和 boot 分区回读校验。
 
 [内核源码](kernel/) · [驱动和寄存器原理](docs/kernel.md) · [编译与上板](docs/kernel-lab.md) · [完整固件与恢复](docs/firmware.md) · [双核并行实验](docs/parallel.md)
 
@@ -13,7 +15,7 @@
 | [独立驱动完整回归](tests/open-custom.log) · [正常重启后复测](tests/open-reboot.log) | 两核每轮分别完成 9144、168 笔，结果与存档一致 |
 | [双核时序和对拍](tests/pair-soak.log) | 512 轮串并行对照，134,217,728 个输出全部正确 |
 
-针对两个 128×512×512 FP16 矩阵任务，首次启动到最后一次中断的中位耗时由 1119.65 µs 降至 574.15 µs。计入数据拷贝后，整次 ioctl 的串行与并行耗时比为 1.335。这个数字仅适用于该组矩阵实验，YOLO 和 Qwen 仍使用单核投影或矩阵任务。
+针对两个 128×512×512 FP16 矩阵任务，首次启动到最后一次中断的中位耗时由 1119.65 µs 降至 574.15 µs。计入数据拷贝后，整次 ioctl 的串行与并行耗时比为 1.335。该数字只适用于第十二阶段的矩阵实验。模型实测请看[三组对照](docs/fast.md)。
 
 | 学习路径 | 使用条件 | 入口 |
 |---|---|---|
@@ -37,12 +39,13 @@
 | 第十阶段 | [独立用户态驱动与内核研究](docs/driver.md) · [C 计算图](docs/graph.md) | [动态库与两颗核心](tests/framework.log) |
 | 第十一阶段 | [独立内核驱动](docs/kernel.md) · [动手实验](docs/kernel-lab.md) | [独立运行](tests/open-stock.log) · [卸载](tests/open-unload.log) |
 | 第十二阶段 | [编译完整固件](docs/firmware.md) · [双核调度与测量](docs/parallel.md) | [内核启动](tests/boot-custom.log) · [双核对照](tests/pair-custom.log) |
+| 第十三阶段 | [DMA 映射、自动分块和双核推理](docs/fast.md) · [调度代码](src/dma.c) | [边界测试](tests/dma-check.log) · [模型对照](tests/fast.log) |
 
 先在板上运行 `A1_DUMP=1 A1_TRACE=1 ./a1 smoke` 查看提交前的命令字。在电脑上运行 `python tools/commands.py --archive` 复核 732 个命令字和中文表格。表中“待”表示位义尚未独立证实。
 
 ## 独立内核驱动实验
 
-先阅读[实验手册](docs/kernel-lab.md)。出厂系统把原驱动编进内核，**请勿在线解绑 RKNPU**，实测会引发内核异常。可通过串口让本次启动跳过 rknpu_init，正常重启即可恢复。已安装独立内核的板卡无需再设置临时启动参数。当前教学模块支持双核 FP16 并行，其他算子串行执行。未实现 DVFS、休眠恢复或零拷贝。
+先阅读[实验手册](docs/kernel-lab.md)。出厂系统把原驱动编进内核，**请勿在线解绑 RKNPU**，实测会引发内核异常。可通过串口让本次启动跳过 rknpu_init，正常重启即可恢复。已安装独立内核的板卡无需再设置临时启动参数。当前教学模块支持双核 FP16 并行，其他算子串行执行。已支持 FP16 张量映射。未实现 DVFS、休眠恢复或外部 DMA-BUF 导入。
 
 无需开发板即可在仓库根目录复核真机存档。
 
@@ -51,6 +54,9 @@ python tests/open-check.py tests/open-guard.log --unload tests/open-guard-unload
 python tests/open-check.py tests/open-custom.log --unload tests/open-custom-unload.log
 python tests/open-check.py tests/open-reboot.log
 python tests/pair-check.py tests/pair-soak.log
+python tests/open-check.py tests/fast-legacy.log
+python tests/pair-check.py tests/fast-pair.log
+python tests/fast-check.py
 ```
 
 自行编译并完成一次板测后，运行 `python tests/open-check.py open-full.log --bin bin`，同时核对这次测试的五个二进制文件。

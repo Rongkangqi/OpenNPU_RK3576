@@ -8,6 +8,7 @@
 #include <linux/io.h>
 #include <linux/iommu.h>
 #include <linux/module.h>
+#include <linux/mm.h>
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
 #include <linux/pm_domain.h>
@@ -29,25 +30,103 @@ static int onpu_open(struct inode *inode, struct file *file)
     struct miscdevice *misc = file->private_data;
     struct onpu *n = container_of(misc, struct onpu, misc);
 
+    struct onpu_file *ctx;
+
     if (!capable(CAP_SYS_RAWIO))
         return -EPERM;
+    ctx = kzalloc(sizeof(*ctx), GFP_KERNEL);
+    if (!ctx)
+        return -ENOMEM;
+    mutex_init(&ctx->lock);
+    ctx->n = n;
     /* The misc core excludes misc_deregister during this callback. */
     kref_get(&n->refs);
-    file->private_data = n;
+    file->private_data = ctx;
     return nonseekable_open(inode, file);
+}
+
+/* A file-backed VMA retains the file and module until the last munmap.
+ * Slots never resize. No mapping exposes command buffers or device addresses. */
+static int onpu_mmap(struct file *file, struct vm_area_struct *vma)
+{
+    struct onpu_file *ctx = file->private_data;
+    struct onpu *n = ctx->n;
+    size_t len = vma->vm_end - vma->vm_start;
+    unsigned long pages = ONPU_STRIDE >> PAGE_SHIFT;
+    unsigned long i = vma->vm_pgoff / pages;
+    struct onpu_buffer *b;
+    int rc = 0;
+
+    if (!capable(CAP_SYS_RAWIO))
+        return -EPERM;
+    if (i >= ONPU_SLOTS || vma->vm_pgoff % pages || len > ONPU_STRIDE ||
+        !(vma->vm_flags & VM_SHARED) || (vma->vm_flags & VM_EXEC))
+        return -EINVAL;
+    b = &ctx->slot[i];
+    mutex_lock(&ctx->lock);
+    mutex_lock(&n->lock);
+    if (!n->online || n->poisoned)
+        rc = -EIO;
+    mutex_unlock(&n->lock);
+    if (rc)
+        goto out;
+    if (b->cpu) {
+        rc = -EBUSY;
+        goto out;
+    }
+    b->bytes = len;
+    b->cpu = dma_alloc_coherent(n->dev, len, &b->dma, GFP_KERNEL);
+    if (!b->cpu) {
+        rc = -ENOMEM;
+        goto out;
+    }
+    rc = -ERANGE;
+    if (b->dma && (u64)b->dma + len <= BIT_ULL(32)) {
+        vma->vm_pgoff = 0;
+        vma->vm_flags |= VM_DONTEXPAND | VM_DONTDUMP | VM_DONTCOPY;
+        vma->vm_flags &= ~VM_MAYEXEC;
+        rc = dma_mmap_coherent(n->dev, vma, b->cpu, b->dma, len);
+    }
+    if (rc) {
+        dma_free_coherent(n->dev, len, b->cpu, b->dma);
+        b->cpu = NULL;
+    }
+out:
+    mutex_unlock(&ctx->lock);
+    return rc;
+}
+
+static void free_slots(struct onpu_file *ctx)
+{
+    unsigned int i;
+
+    for (i = 0; i < ONPU_SLOTS; i++) {
+        struct onpu_buffer *b = &ctx->slot[i];
+        if (b->cpu)
+            dma_free_coherent(ctx->n->dev, b->bytes, b->cpu, b->dma);
+    }
+    kfree(ctx);
 }
 
 static int onpu_close(struct inode *inode, struct file *file)
 {
-    struct onpu *n = file->private_data;
+    struct onpu_file *ctx = file->private_data;
+    struct onpu *n = ctx->n;
 
+    mutex_lock(&n->lock);
+    if (n->poisoned)
+        list_add(&ctx->link, &n->quarantine);
+    else
+        free_slots(ctx);
+    mutex_unlock(&n->lock);
     kref_put(&n->refs, destroy);
     return 0;
 }
 
 static long onpu_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 {
-    struct onpu *n = file->private_data;
+    struct onpu_file *ctx = file->private_data;
+    struct onpu *n = ctx->n;
     void __user *p = (void __user *)arg;
     struct onpu_info info = { .abi = ONPU_ABI, .cores = ONPU_CORES };
     struct onpu_run run;
@@ -56,6 +135,13 @@ static long onpu_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 
     if (!capable(CAP_SYS_RAWIO))
         return -EPERM;
+    if (cmd == ONPU_DIRECT) {
+        struct onpu_direct req;
+
+        if (copy_from_user(&req, p, sizeof(req)))
+            return -EFAULT;
+        return onpu_direct_run(ctx, &req);
+    }
     if (cmd == ONPU_PAIR) {
         if (copy_from_user(&pair, p, sizeof(pair)))
             return -EFAULT;
@@ -94,6 +180,7 @@ static long onpu_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 static const struct file_operations onpu_fops = {
     .owner = THIS_MODULE,
     .open = onpu_open,
+    .mmap = onpu_mmap,
     .release = onpu_close,
     .unlocked_ioctl = onpu_ioctl,
     .llseek = no_llseek,
@@ -279,6 +366,7 @@ static int onpu_probe(struct platform_device *pdev)
     n->dev = dev;
     kref_init(&n->refs);
     mutex_init(&n->lock);
+    INIT_LIST_HEAD(&n->quarantine);
     rc = resources(pdev, n);
     if (rc)
         goto fail;
@@ -366,6 +454,12 @@ static int onpu_remove(struct platform_device *pdev)
     free_irqs(n, ONPU_CORES);
     power_down(n);
     onpu_free_buffers(n);
+    while (!list_empty(&n->quarantine)) {
+        struct onpu_file *ctx = list_first_entry(&n->quarantine, struct onpu_file, link);
+
+        list_del(&ctx->link);
+        free_slots(ctx);
+    }
     restore_masks(n);
     put_device(&n->mmu->dev);
     dev_info(n->dev, "removed, completed=%llu,%llu poisoned=%d\n",

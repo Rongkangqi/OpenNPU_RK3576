@@ -18,11 +18,57 @@ static size_t packed(unsigned z,unsigned j,unsigned k){
     // Weight order [N/16][K/32][16][32].
     return (((size_t)(j/16)*(k/32)+z/32)*16+j%16)*32+z%32;
 }
+#ifdef A1_OPEN
+#include "dma.h"
+// Pack directly from row-major FP32 and unpack the two disjoint rectangles.
+static int mapped_mm(unsigned m,unsigned k,unsigned n,unsigned K,unsigned N,
+                     unsigned rows,const float *a,const float *b,float *c,int dual){
+    A1Dma d;
+    if(a1_dma_init(&d,dual))return -1;
+    int rc=-1;
+    __fp16 *w=A1_WEIGHT(&d),*x=A1_INPUT(&d);
+    float *y=A1_OUTPUT(&d);
+    unsigned cap=(A1_W-A1_Y)/(4*N);
+    if(rows>cap)rows=cap;
+    for(unsigned j=0;j<N;j+=16)for(unsigned z=0;z<K;z+=32)
+        for(unsigned u=j;u<j+16;u++)for(unsigned v=z;v<z+32;v++){
+            float val=u<n&&v<k?b[v*n+u]:0;
+            if(!isfinite(val)||fabsf(val)>65504)goto done;
+            *w++=val;
+        }
+    for(unsigned first=0;first<m;first+=rows){
+        unsigned r=m-first<rows?m-first:rows;
+        for(unsigned i=0;i<r;i++)for(unsigned z=0;z<K;z++){
+            float val=z<k?a[(first+i)*k+z]:0;
+            if(!isfinite(val)||fabsf(val)>65504)goto done;
+            x[i*K+z]=val;
+        }
+        if(a1_dma_run(&d,r,K,N,A1_W))goto done;
+        unsigned left=a1_dma_left(&d,r,N);
+        for(unsigned i=0;i<r;i++)for(unsigned j=0;j<n;j++){
+            float val=y[j<left?i*left+j:r*left+i*(N-left)+j-left];
+            if(!isfinite(val))goto done;
+            c[(first+i)*n+j]=val;
+        }
+    }
+    if(getenv("A1_TRACE"))a1_dma_stats(&d);
+    rc=0;
+done:
+    a1_dma_close(&d);
+    return rc;
+}
+#endif
+
 int a1_mm(unsigned m,unsigned k,unsigned n,const float *a,const float *b,float *c){
     if(!m||!k||!n||m>2048||k>2048||n>2048||!a||!b||!c){errno=EINVAL;return -1;}
     unsigned K=(k+31)&~31u, N=n<64?64:(n+15)&~15u;
     unsigned rows=4096/(K/32); // limit on the number of CBUF entries
     if(rows>m)rows=m;
+#ifdef A1_OPEN
+    int mode=a1_dma_mode();
+    if(mode<0)return -1;
+    if(mode)return mapped_mm(m,k,n,K,N,rows,a,b,c,mode==2);
+#endif
     int fd=a1_device(0);
     if(fd<0)return -1;
     enum {BO_COUNT=Y+1};

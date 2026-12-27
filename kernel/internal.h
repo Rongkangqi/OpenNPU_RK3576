@@ -32,6 +32,13 @@ struct onpu_buffer {
 
 enum onpu_buffer_id { BUF_CMD, BUF_X, BUF_W, BUF_Y, BUF_COEF, BUF_COUNT };
 
+struct onpu_file {
+    struct onpu *n;
+    struct mutex lock;
+    struct list_head link;
+    struct onpu_buffer slot[ONPU_SLOTS];
+};
+
 struct onpu_core {
     struct mutex lane;
     struct onpu_buffer buf[BUF_COUNT];
@@ -52,6 +59,7 @@ struct onpu {
     struct miscdevice misc;
     struct kref refs;
     struct mutex lock; /* device state, shared reset and PC programming only */
+    struct list_head quarantine;
     bool online, poisoned;
     struct onpu_core cores[ONPU_CORES];
     struct clk_bulk_data *clks;
@@ -65,5 +73,6 @@ struct onpu {
 
 irqreturn_t onpu_interrupt(int irq, void *arg);
 int onpu_run_jobs(struct onpu *n, struct onpu_run *r, struct onpu_pair *pair);
+int onpu_direct_run(struct onpu_file *ctx, const struct onpu_direct *request);
 void onpu_free_buffers(struct onpu *n);
 #endif

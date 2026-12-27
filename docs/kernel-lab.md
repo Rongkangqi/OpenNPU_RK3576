@@ -2,6 +2,8 @@
 
 [完整固件及回读](firmware.md) · [双核并行](parallel.md) · [驱动原理](kernel.md) · [编译记录](../tests/open-build.log) · [板上回归](../tests/open-stock.log) · [卸载记录](../tests/open-unload.log)
 
+新版模块增加了[两种量化并行 ioctl](quant-dual.md)。本次驱动回归见[9312 笔任务](../tests/next-legacy.log)和[64 轮双核对拍](../tests/next-pair.log)。新程序与新模块需配套使用。下文早期存档保留对应版本的验证结果。
+
 ## 先读实验边界
 
 板型为百问网 DshanPi A1，RK3576，8 GB，eMMC 上的 Buildroot，Linux 6.1.75，64 位小端。实测 U-Boot 2017.09-231221，串口 COM8，1500000 波特、8N1、无流控。其他内核构建即使版本号相同也可能有 ABI 差异。先保留正常启动途径和板上的工作，再做内核实验。开发板必须能通过实体 RESET 恢复。

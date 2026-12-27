@@ -8,9 +8,12 @@
 #include <math.h>
 #include <stdint.h>
 #include <time.h>
-typedef struct { int d,c; float *p; } Map;
+typedef struct { int d,c; float *p; int h; } Map;
 static unsigned calls,layers;
-static int side=416;
+static int side=416,height=416,letterbox;
+static float threshold=.25f;
+void yolo_letterbox(int h){letterbox=1;height=h;}
+void yolo_threshold(float value){threshold=value;}
 #ifdef A1_OPEN
 #include "dma.h"
 static A1Dma dma;
@@ -23,17 +26,27 @@ void yolo_stream(int active){
 
 // Pack the original Darknet [N,K] tensor directly into the DMA window.
 // One K slice is reused across all image positions in the layer.
+static float cached_fp[262144];
+static __fp16 windows[131072];
 static void direct_conv(Map a,Map y,const float *w,int f,int off,int kk,int tile){
-    int c=a.c,k=c*f*f,n=y.c,d=a.d,m=d*d;
+    int c=a.c,k=c*f*f,n=y.c,d=a.d,m=d*a.h;
     int K=(kk+31)&~31,N=n<64?64:(n+15)&~15;
-    __fp16 *packed=A1_WEIGHT(&dma),*x=A1_INPUT(&dma);
-    float *result=A1_OUTPUT(&dma);
+    __fp16 *packed=A1_WEIGHT(&dma),*x=windows;
+    // Streamed convolutions traverse (dy,dx,channel), so each run of
+    // neighbouring channels can be converted without a scalar gather.
+    int spatial=streaming&&f==3&&c>=16;
+    float *result=cached_fp;
     uint32_t wo=A1_W;
-    if(w)for(int j=0;j<N;j+=16)
-        for(int z=0;z<K;z+=32)
-            for(int u=j;u<j+16;u++)
-                for(int v=z;v<z+32;v++)
-                    *packed++=u<n&&v<kk?w[u*k+off+v]:0;
+    if(w){
+        for(int j=0;j<N;j+=16)
+            for(int z=0;z<K;z+=32)
+                for(int u=j;u<j+16;u++)
+                    for(int v=z;v<z+32;v++)
+                        if(u<n&&v<kk){
+                            int t=off+v;
+                            *packed++=w[u*k+(spatial?(t%c)*9+t/c:t)];
+                        }else *packed++=0;
+    }
     if(streaming&&a1_dma_weight(&dma,A1_WEIGHT(&dma),2*K*N,&wo))exit(2);
     // Each output pixel samples one or nine adjacent points per channel.
     // Precompute the gather indices once per K slice, including split channels.
@@ -50,17 +63,32 @@ static void direct_conv(Map a,Map y,const float *w,int f,int off,int kk,int tile
             const float *src=a.p+(start+i)*c;
             if(f==1){
                 for(int t=0;t<kk;t++)dst[t]=src[off+t];
-            }else if(row&&col&&row+1<d&&col+1<d){
+            }else if(spatial){
+                for(int t=0;t<kk;){
+                    int z=off+t,h=z/c,ch=z%c,len=c-ch;
+                    if(len>kk-t)len=kk-t;
+                    int py=row+h/3-1,px=col+h%3-1;
+                    if((unsigned)py>=(unsigned)a.h||(unsigned)px>=(unsigned)d)
+                        memset(dst+t,0,len*2);
+                    else{
+                        const float *v=a.p+(py*d+px)*c+ch;
+                        for(int j=0;j<len;j++)dst[t+j]=v[j];
+                    }
+                    t+=len;
+                }
+            }else if(row&&col&&row+1<a.h&&col+1<d){
                 for(int t=0;t<kk;t++)dst[t]=src[gather[t]];
             }else{
                 for(int t=0;t<kk;t++){
                     int z=off+t,py=row+(z/3)%3-1,px=col+z%3-1;
-                    dst[t]=(py<0||py>=d||px<0||px>=d)?0:src[gather[t]];
+                    dst[t]=(py<0||py>=a.h||px<0||px>=d)?0:src[gather[t]];
                 }
             }
             for(int t=kk;t<K;t++)dst[t]=0;
         }
+        memcpy(A1_INPUT(&dma),x,r*K*2);
         if(a1_dma_run(&dma,r,K,N,wo))exit(2);
+        memcpy(result,A1_OUTPUT(&dma),4*r*N);
         int left=a1_dma_left(&dma,r,N);
         for(int i=0;i<r;i++){
             float *dst=y.p+(start+i)*n;
@@ -78,14 +106,14 @@ static void *array(size_t count){
 static void readn(FILE *f,void *p,size_t bytes){
     if(fread(p,1,bytes,f)!=bytes){fprintf(stderr,"short file\n");exit(2);}
 }
-static Map alloc_map(int d,int c){
-    return (Map){d,c,array((size_t)d*d*c)};
+static Map alloc_map(int d,int h,int c){
+    return (Map){d,c,array((size_t)d*h*c),h};
 }
 // Lower a convolution to small matrices. No full-frame im2col allocation.
 // Preserve raw convolution weights. BN and leaky ReLU run once after all K slices.
 static Map conv(FILE *f,Map a,int n,int kernel){
-    int d=a.d,c=a.c,k=c*kernel*kernel,m=d*d;
-    Map y=alloc_map(d,n);
+    int d=a.d,c=a.c,k=c*kernel*kernel,m=d*a.h;
+    Map y=alloc_map(d,a.h,n);
     float bias[1024],scale[1024],mean[1024],var[1024];
     readn(f,bias,4*n);
     if(n!=255){
@@ -130,7 +158,7 @@ static Map conv(FILE *f,Map a,int n,int kernel){
                 for(int t=0;t<kk;t++){
                     int z=off+t,dy=(z/kernel)%kernel,dx=z%kernel;
                     int py=row+dy-kernel/2,px=col+dx-kernel/2;
-                    x[i*kk+t]=(py<0||py>=d||px<0||px>=d)?0:
+                    x[i*kk+t]=(py<0||py>=a.h||px<0||px>=d)?0:
                         a.p[(py*d+px)*c+z/(kernel*kernel)];
                 }
             }
@@ -141,8 +169,8 @@ static Map conv(FILE *f,Map a,int n,int kernel){
         a1_plan_free(plan);
         free(x);free(out);
     }
-    for(int i=0;i<m*n;i++){
-        int j=i%n;
+    for(int base=0;base<m*n;base+=n)for(int j=0;j<n;j++){
+        int i=base+j;
         float v=y.p[i];
         if(n==255)v+=bias[j];
         else{
@@ -157,12 +185,20 @@ static Map conv(FILE *f,Map a,int n,int kernel){
 }
 static Map pool(Map a,int stride){
     int d=a.d/stride;
-    Map y=alloc_map(d,a.c);
-    for(int i=0;i<d*d;i++)for(int j=0;j<a.c;j++){
+    Map y=alloc_map(d,a.h/stride,a.c);
+    if(stride==2){
+        for(int i=0;i<d*y.h;i++){
+            const float *u=a.p+((i/d)*2*a.d+(i%d)*2)*a.c,*v=u+a.d*a.c;
+            for(int j=0;j<a.c;j++)
+                y.p[i*a.c+j]=fmaxf(fmaxf(u[j],u[j+a.c]),fmaxf(v[j],v[j+a.c]));
+        }
+        return y;
+    }
+    for(int i=0;i<d*y.h;i++)for(int j=0;j<a.c;j++){
         float v=-INFINITY;
         for(int k=0;k<4;k++){
             int r=(i/d)*stride+k/2,s=(i%d)*stride+k%2;
-            if(r<a.d&&s<a.d)v=fmaxf(v,a.p[(r*a.d+s)*a.c+j]);
+            if(r<a.h&&s<a.d)v=fmaxf(v,a.p[(r*a.d+s)*a.c+j]);
         }
         y.p[i*a.c+j]=v;
     }
@@ -184,21 +220,28 @@ static float clip(float x){return fminf(1,fmaxf(x,0));}
 static void detect(Map a,Box *boxes,int *count){
     const int anchors[][2]={{10,14},{23,27},{37,58},{81,82},{135,169},{344,319}};
     int d=a.d;
-    for(int i=0;i<d*d;i++)for(int j=0;j<3;j++){
+    for(int i=0;i<d*a.h;i++)for(int j=0;j<3;j++){
         float *p=a.p+255*i+85*j;
         int cls=0;
         for(int c=1;c<80;c++)if(p[5+c]>p[5+cls])cls=c;
         float score=sig(p[4])*sig(p[5+cls]);
-        if(score<.25f)continue;
-        float cx=(i%d+sig(p[0]))/d,cy=(i/d+sig(p[1]))/d;
+        if(score<threshold)continue;
+        float cx=(i%d+sig(p[0]))/d,cy=(i/d+sig(p[1]))/a.h;
         const int *anchor=anchors[j+(d==side/32?3:0)];
-        float hw=anchor[0]*expf(p[2])/(2*side),hh=anchor[1]*expf(p[3])/(2*side);
-        boxes[(*count)++]=(Box){clip(cx-hw),clip(cy-hh),clip(cx+hw),clip(cy+hh),score,cls};
+        float hw=anchor[0]*expf(p[2])/(2*side),hh=anchor[1]*expf(p[3])/(2*height);
+        // Camera frames are 4:3. Undo the two horizontal padding strips
+        // before clipping and class-aware NMS in source-frame coordinates.
+        if(letterbox){
+            float ratio=.75f*side/height;
+            cy=(cy-.5f)/ratio+.5f;hh/=ratio;
+        }
+        Box box={clip(cx-hw),clip(cy-hh),clip(cx+hw),clip(cy+hh),score,cls};
+        if(!letterbox||(box.x2>box.x1&&box.y2>box.y1))boxes[(*count)++]=box;
     }
 }
 int yolo_size(int n){
     if(n<128||n>416||n%32)return -1;
-    side=n;return 0;
+    height=side=n;return 0;
 }
 int yolo_frame(const char *weights,const unsigned char *im){
     FILE *f=fopen(weights,"rb");
@@ -206,8 +249,8 @@ int yolo_frame(const char *weights,const unsigned char *im){
     uint32_t hdr[5];
     readn(f,hdr,20);
     if(hdr[0]!=0||hdr[1]!=2){fclose(f);return 2;}
-    Map a=alloc_map(side,3),skip={0},neck={0};
-    for(int i=0;i<side*side*3;i++)a.p[i]=im[i]/255.f;
+    Map a=alloc_map(side,height,3),skip={0},neck={0};
+    for(int i=0;i<side*height*3;i++)a.p[i]=im[i]/255.f;
     struct timespec t0,t1;
     clock_gettime(CLOCK_MONOTONIC,&t0);
     calls=layers=0;
@@ -215,7 +258,8 @@ int yolo_frame(const char *weights,const unsigned char *im){
     mode=a1_dma_mode();
     int8=getenv("A1_YOLO8")&&strcmp(getenv("A1_YOLO8"),"0");
     if(mode<0||(int8&&!mode)){fprintf(stderr,"INT8 YOLO needs DMA\n");exit(2);}
-    if(mode&&(!streaming||!dma.slots)&&a1_dma_init(&dma,mode==2&&!int8))exit(2);
+    if(mode&&(!streaming||!dma.slots)&&a1_dma_init(&dma,mode==2))exit(2);
+    if(int8)dma.dual=a1_quant_dual(&dma);
     dma.cursor=dma.rows=dma.cols=dma.jobs[0]=dma.jobs[1]=0;
 #endif
     for(int i=0;i<6;i++){
@@ -230,8 +274,8 @@ int yolo_frame(const char *weights,const unsigned char *im){
     Map h1=conv(f,t,255,1);free(t.p);
     Map low=conv(f,neck,128,1);free(neck.p);
     int size=side/16;
-    Map cat=alloc_map(size,384);
-    for(int i=0;i<size*size;i++){
+    Map cat=alloc_map(size,height/16,384);
+    for(int i=0;i<size*cat.h;i++){
         memcpy(cat.p+i*384,low.p+(i/(2*size)*(size/2)+(i%size)/2)*128,128*4);
         memcpy(cat.p+i*384+128,skip.p+i*256,256*4);
     }
@@ -243,8 +287,8 @@ int yolo_frame(const char *weights,const unsigned char *im){
     Box boxes[2535];
     int count=0,kept=0;
     if(getenv("A1_PROOF")){
-        uint64_t h=fingerprint(FP_INITIAL,h1.p,4*h1.d*h1.d*h1.c);
-        h=fingerprint(h,h2.p,4*h2.d*h2.d*h2.c);
+        uint64_t h=fingerprint(FP_INITIAL,h1.p,4*h1.d*h1.h*h1.c);
+        h=fingerprint(h,h2.p,4*h2.d*h2.h*h2.c);
         printf("HEADS %016llx\n",(unsigned long long)h);
     }
     detect(h1,boxes,&count);detect(h2,boxes,&count);free(h1.p);free(h2.p);

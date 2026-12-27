@@ -18,26 +18,35 @@ static void embedding4(const unsigned char *p,int id,float *out){
 }
 static int dense4(int m,int k,int n,const float *a,float *out){
     __fp16 *x4=A1_INPUT(&dma);
-    float *y4=A1_OUTPUT(&dma);
+    // Adjacent groups are independent integer-weight dot products. Keep
+    // their scales separate and accumulate in the original group order.
+    int lanes=a1_quant_dual(&dma)?2:1;
+    float y4[2*TILE];
     for(int j=0;j<n;j+=TILE){
         int cols=min(TILE,n-j);
-        for(int z=0;z<k;z+=128){
-            const float *scale=take(cols*4);
-            uint32_t offset;
-            if(a1_dma_weight(&dma,take(cols*64),cols*64,&offset))return -1;
-            struct onpu_tile tile={1,128,cols,0,offset,A1_Y};
+        for(int z=0;z<k;z+=128*lanes){
+            int count=min(lanes,(k-z)/128);
+            const float *scale[2];
+            struct onpu_tile tile[2];
+            for(int lane=0;lane<count;lane++){
+                scale[lane]=take(cols*4);
+                uint32_t offset;
+                if(a1_dma_weight(&dma,take(cols*64),cols*64,&offset))return -1;
+                tile[lane]=(struct onpu_tile){1,128,cols,lane*256,offset,A1_Y+lane*cols*4};
+            }
             for(int i=0;i<m;i++){
-                for(int t=0;t<128;t++){
+                for(int t=0;t<128*count;t++){
                     float value=a[i*k+z+t];
                     if(!isfinite(value)||fabsf(value)>65504)return -1;
                     x4[t]=value;
                 }
-                if(ioctl(dma.fd,ONPU_W4_MM,&tile)){perror("W4");return -1;}
-                w4_jobs++;dma.jobs[0]++;
-                for(int t=0;t<cols;t++){
-                    float v=y4[t]*scale[t],*p=out+i*n+j+t;
+                if(a1_quant_run(&dma,4,tile,count))return -1;
+                w4_jobs+=count;
+                memcpy(y4,A1_OUTPUT(&dma),count*cols*4);
+                for(int lane=0;lane<count;lane++)for(int t=0;t<cols;t++){
+                    float v=y4[lane*cols+t]*scale[lane][t],*p=out+i*n+j+t;
                     if(!isfinite(v))return -1;
-                    *p=z?*p+v:v;
+                    *p=(z||lane)?*p+v:v;
                 }
             }
         }

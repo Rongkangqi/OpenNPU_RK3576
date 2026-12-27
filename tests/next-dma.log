@@ -1,0 +1,18 @@
+bc1aa8ec7ee3222aa4daaaf7daa9c1c8ae8ade970cff8fc4683c3aa1b833170e  opennpu_rk3576.ko
+22584fc144de212c9b48adfdf5ba568a813d114741ac4419b11deb7265d40dd0  a1-open
+55ee3ddf062ed1fb462f9caa5352d19a5ed467a28ca9df2d78fb354dac907a6c  open-dma
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2792348,897331 poisoned=0
+mapping=5 foreign_fd=1 malformed=9 completed_delta=0 PASS
+shared_weights=128 pairs=128 outputs=16384 isolation=ok close_before_unmap=ok DMA_PASS
+DMA mode=auto jobs=1,0 rows=0 cols=0 resident=0 slots=1
+GEMM 1x32x17 checked=17 max_abs=0 first=-1.375 PASS
+DMA mode=auto jobs=1,1 rows=1 cols=0 resident=0 slots=1
+GEMM 7x33x65 checked=455 max_abs=0 first=-1.45312 PASS
+DMA mode=auto jobs=1,1 rows=0 cols=1 resident=0 slots=1
+GEMM 1x65x143 checked=143 max_abs=0 first=-4.51562 PASS
+DMA mode=auto jobs=1,1 rows=0 cols=1 resident=0 slots=1
+GEMM 29x63x257 checked=7453 max_abs=0 first=2.46875 PASS
+DMA mode=auto jobs=2,2 rows=0 cols=2 resident=0 slots=1
+GEMM 173x768x255 checked=44115 max_abs=0 first=-10.6406 PASS
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2792482,897464 poisoned=0
+4096

@@ -1,0 +1,666 @@
+# CONFIG_ROCKCHIP_RKNPU is not set
+bc1aa8ec7ee3222aa4daaaf7daa9c1c8ae8ade970cff8fc4683c3aa1b833170e  opennpu_rk3576.ko
+22584fc144de212c9b48adfdf5ba568a813d114741ac4419b11deb7265d40dd0  a1-open
+dccea06f59b781ec1234ddf8d1e94b9519a97f4245748a7d4db75d5b7080a42c  yolo.weights
+4fdfc04a9c6b80503667883244e3ba8fe88c30376bbea62f9b7a685a78ffc2f6  dog.rgb
+9747371c2b045308f9915d86cb079a3ec9cb30904544894b77dfee1007ae3db3  qwen.bin
+e1b5b86a814da33f338b15ca537aec5d1f955e1eb71358ba7ec08e5884a362bb  zh.txt
+fa528e47a5132be9c7ecb846e671cec5ae3f159f31600a66d11a4a180464811e  prompt.txt
+BEGIN 1 copy yolo
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2792482,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2792482     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+HEADS 901a07fd34c35bf2
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+YOLOv3-tiny layers=13 npu_tasks=300 boxes=4 elapsed_ms=1175.46
+DEMO_MS 1179.479
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2792782,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2792782     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 1 copy zh
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2792782,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2792782     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+LOGITS 0 0497218a16eca5ac
+STEP 0 pos=12 id=105538 logit=23.033215 input_rows=13 ms=1043.77
+LOGITS 1 cba420eb76dd33d8
+STEP 1 pos=13 id=59975 logit=23.718618 input_rows=1 ms=832.66
+LOGITS 2 b00e801bf230bf7d
+STEP 2 pos=14 id=100132 logit=26.547123 input_rows=1 ms=855.77
+LOGITS 3 63e5214d35b39e54
+STEP 3 pos=15 id=68990 logit=24.250273 input_rows=1 ms=856.04
+LOGITS 4 cb364bbeb4b9efab
+STEP 4 pos=16 id=1773 logit=23.188524 input_rows=1 ms=856.07
+LOGITS 5 42afac109eff9a35
+STEP 5 pos=17 id=151645 logit=20.983009 input_rows=1 ms=856.86
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=442368 npu_tasks=3630 ms=5301.32
+DEMO_MS 5328.591
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2796412,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2796412     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 1 copy en
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2796412,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2796412     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+LOGITS 0 26329b1de6cf62f7
+STEP 0 pos=14 id=785 logit=20.932575 input_rows=15 ms=1018.74
+LOGITS 1 f1d3434e831c792e
+STEP 1 pos=15 id=6722 logit=25.347532 input_rows=1 ms=824.79
+LOGITS 2 2d2906a94e8fe4a8
+STEP 2 pos=16 id=315 logit=29.097626 input_rows=1 ms=825.76
+LOGITS 3 d7b257c7c6424068
+STEP 3 pos=17 id=9625 logit=29.860834 input_rows=1 ms=824.76
+LOGITS 4 bee3a4f885d24f66
+STEP 4 pos=18 id=374 logit=26.872948 input_rows=1 ms=825.68
+LOGITS 5 0c3790c7dc0a4220
+STEP 5 pos=19 id=12095 logit=21.356449 input_rows=1 ms=825.99
+LOGITS 6 4bd5d027198a1050
+STEP 6 pos=20 id=13 logit=25.449429 input_rows=1 ms=825.91
+LOGITS 7 50cdceac54da6bc3
+STEP 7 pos=21 id=151645 logit=20.685198 input_rows=1 ms=825.55
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=540672 npu_tasks=4840 ms=6797.38
+DEMO_MS 6826.773
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2801252,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2801252     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 1 single yolo
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2801252,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2801252     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+HEADS 901a07fd34c35bf2
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+DMA mode=single jobs=300,0 rows=0 cols=0 resident=0 slots=1
+YOLOv3-tiny layers=13 npu_tasks=300 boxes=4 elapsed_ms=565.79
+DEMO_MS 568.378
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2801552,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2801552     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 1 single zh
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2801552,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2801552     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+LOGITS 0 0497218a16eca5ac
+STEP 0 pos=12 id=105538 logit=23.033215 input_rows=13 ms=1321.22
+LOGITS 1 cba420eb76dd33d8
+STEP 1 pos=13 id=59975 logit=23.718618 input_rows=1 ms=447.09
+LOGITS 2 b00e801bf230bf7d
+STEP 2 pos=14 id=100132 logit=26.547123 input_rows=1 ms=468.57
+LOGITS 3 63e5214d35b39e54
+STEP 3 pos=15 id=68990 logit=24.250273 input_rows=1 ms=483.95
+LOGITS 4 cb364bbeb4b9efab
+STEP 4 pos=16 id=1773 logit=23.188524 input_rows=1 ms=484.17
+LOGITS 5 42afac109eff9a35
+STEP 5 pos=17 id=151645 logit=20.983009 input_rows=1 ms=482.98
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=442368 npu_tasks=3630 ms=3688.27
+DMA mode=single jobs=3630,0 rows=0 cols=0 resident=987922432 slots=63
+DEMO_MS 3994.860
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2805182,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2805182     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 1 single en
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2805182,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2805182     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+LOGITS 0 26329b1de6cf62f7
+STEP 0 pos=14 id=785 logit=20.932575 input_rows=15 ms=1280.11
+LOGITS 1 f1d3434e831c792e
+STEP 1 pos=15 id=6722 logit=25.347532 input_rows=1 ms=461.88
+LOGITS 2 2d2906a94e8fe4a8
+STEP 2 pos=16 id=315 logit=29.097626 input_rows=1 ms=482.89
+LOGITS 3 d7b257c7c6424068
+STEP 3 pos=17 id=9625 logit=29.860834 input_rows=1 ms=484.41
+LOGITS 4 bee3a4f885d24f66
+STEP 4 pos=18 id=374 logit=26.872948 input_rows=1 ms=483.05
+LOGITS 5 0c3790c7dc0a4220
+STEP 5 pos=19 id=12095 logit=21.356449 input_rows=1 ms=482.57
+LOGITS 6 4bd5d027198a1050
+STEP 6 pos=20 id=13 logit=25.449429 input_rows=1 ms=482.96
+LOGITS 7 50cdceac54da6bc3
+STEP 7 pos=21 id=151645 logit=20.685198 input_rows=1 ms=482.41
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=540672 npu_tasks=4840 ms=4640.65
+DMA mode=single jobs=4840,0 rows=0 cols=0 resident=987922432 slots=63
+DEMO_MS 4948.466
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2810022,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2810022     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 1 auto yolo
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2810022,897464 poisoned=0
+ 47:          0          0          0          0          0          0          0    2810022     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897464          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+HEADS 901a07fd34c35bf2
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=0 slots=1
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=4 elapsed_ms=468.79
+DEMO_MS 472.180
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2810322,897764 poisoned=0
+ 47:          0          0          0          0          0          0          0    2810322     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897764          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 1 auto zh
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2810322,897764 poisoned=0
+ 47:          0          0          0          0          0          0          0    2810322     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897764          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+LOGITS 0 0497218a16eca5ac
+STEP 0 pos=12 id=105538 logit=23.033215 input_rows=13 ms=1114.49
+LOGITS 1 cba420eb76dd33d8
+STEP 1 pos=13 id=59975 logit=23.718618 input_rows=1 ms=279.93
+LOGITS 2 b00e801bf230bf7d
+STEP 2 pos=14 id=100132 logit=26.547123 input_rows=1 ms=304.45
+LOGITS 3 63e5214d35b39e54
+STEP 3 pos=15 id=68990 logit=24.250273 input_rows=1 ms=304.54
+LOGITS 4 cb364bbeb4b9efab
+STEP 4 pos=16 id=1773 logit=23.188524 input_rows=1 ms=302.08
+LOGITS 5 42afac109eff9a35
+STEP 5 pos=17 id=151645 logit=20.983009 input_rows=1 ms=303.66
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=442368 npu_tasks=7260 ms=2609.38
+DMA mode=auto jobs=3630,3630 rows=48 cols=3582 resident=987922432 slots=63
+DEMO_MS 2922.031
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2813952,901394 poisoned=0
+ 47:          0          0          0          0          0          0          0    2813952     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     901394          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 1 auto en
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2813952,901394 poisoned=0
+ 47:          0          0          0          0          0          0          0    2813952     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     901394          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+LOGITS 0 26329b1de6cf62f7
+STEP 0 pos=14 id=785 logit=20.932575 input_rows=15 ms=1077.84
+LOGITS 1 f1d3434e831c792e
+STEP 1 pos=15 id=6722 logit=25.347532 input_rows=1 ms=279.82
+LOGITS 2 2d2906a94e8fe4a8
+STEP 2 pos=16 id=315 logit=29.097626 input_rows=1 ms=294.11
+LOGITS 3 d7b257c7c6424068
+STEP 3 pos=17 id=9625 logit=29.860834 input_rows=1 ms=296.38
+LOGITS 4 bee3a4f885d24f66
+STEP 4 pos=18 id=374 logit=26.872948 input_rows=1 ms=295.29
+LOGITS 5 0c3790c7dc0a4220
+STEP 5 pos=19 id=12095 logit=21.356449 input_rows=1 ms=293.78
+LOGITS 6 4bd5d027198a1050
+STEP 6 pos=20 id=13 logit=25.449429 input_rows=1 ms=293.30
+LOGITS 7 50cdceac54da6bc3
+STEP 7 pos=21 id=151645 logit=20.685198 input_rows=1 ms=293.10
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=540672 npu_tasks=9680 ms=3123.93
+DMA mode=auto jobs=4840,4840 rows=48 cols=4792 resident=987922432 slots=63
+DEMO_MS 3425.485
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2818792,906234 poisoned=0
+ 47:          0          0          0          0          0          0          0    2818792     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     906234          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 2 single yolo
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2818792,906234 poisoned=0
+ 47:          0          0          0          0          0          0          0    2818792     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     906234          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+HEADS 901a07fd34c35bf2
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+DMA mode=single jobs=300,0 rows=0 cols=0 resident=0 slots=1
+YOLOv3-tiny layers=13 npu_tasks=300 boxes=4 elapsed_ms=582.70
+DEMO_MS 586.925
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2819092,906234 poisoned=0
+ 47:          0          0          0          0          0          0          0    2819092     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     906234          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 2 single zh
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2819092,906234 poisoned=0
+ 47:          0          0          0          0          0          0          0    2819092     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     906234          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+LOGITS 0 0497218a16eca5ac
+STEP 0 pos=12 id=105538 logit=23.033215 input_rows=13 ms=1325.97
+LOGITS 1 cba420eb76dd33d8
+STEP 1 pos=13 id=59975 logit=23.718618 input_rows=1 ms=464.12
+LOGITS 2 b00e801bf230bf7d
+STEP 2 pos=14 id=100132 logit=26.547123 input_rows=1 ms=483.15
+LOGITS 3 63e5214d35b39e54
+STEP 3 pos=15 id=68990 logit=24.250273 input_rows=1 ms=482.73
+LOGITS 4 cb364bbeb4b9efab
+STEP 4 pos=16 id=1773 logit=23.188524 input_rows=1 ms=481.53
+LOGITS 5 42afac109eff9a35
+STEP 5 pos=17 id=151645 logit=20.983009 input_rows=1 ms=482.92
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=442368 npu_tasks=3630 ms=3720.69
+DMA mode=single jobs=3630,0 rows=0 cols=0 resident=987922432 slots=63
+DEMO_MS 4028.218
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2822722,906234 poisoned=0
+ 47:          0          0          0          0          0          0          0    2822722     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     906234          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 2 single en
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2822722,906234 poisoned=0
+ 47:          0          0          0          0          0          0          0    2822722     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     906234          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+LOGITS 0 26329b1de6cf62f7
+STEP 0 pos=14 id=785 logit=20.932575 input_rows=15 ms=1260.19
+LOGITS 1 f1d3434e831c792e
+STEP 1 pos=15 id=6722 logit=25.347532 input_rows=1 ms=464.37
+LOGITS 2 2d2906a94e8fe4a8
+STEP 2 pos=16 id=315 logit=29.097626 input_rows=1 ms=483.60
+LOGITS 3 d7b257c7c6424068
+STEP 3 pos=17 id=9625 logit=29.860834 input_rows=1 ms=483.46
+LOGITS 4 bee3a4f885d24f66
+STEP 4 pos=18 id=374 logit=26.872948 input_rows=1 ms=483.06
+LOGITS 5 0c3790c7dc0a4220
+STEP 5 pos=19 id=12095 logit=21.356449 input_rows=1 ms=484.19
+LOGITS 6 4bd5d027198a1050
+STEP 6 pos=20 id=13 logit=25.449429 input_rows=1 ms=484.51
+LOGITS 7 50cdceac54da6bc3
+STEP 7 pos=21 id=151645 logit=20.685198 input_rows=1 ms=484.82
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=540672 npu_tasks=4840 ms=4628.56
+DMA mode=single jobs=4840,0 rows=0 cols=0 resident=987922432 slots=63
+DEMO_MS 4938.856
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2827562,906234 poisoned=0
+ 47:          0          0          0          0          0          0          0    2827562     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     906234          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 2 auto yolo
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2827562,906234 poisoned=0
+ 47:          0          0          0          0          0          0          0    2827562     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     906234          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+HEADS 901a07fd34c35bf2
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=0 slots=1
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=4 elapsed_ms=447.32
+DEMO_MS 450.886
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2827862,906534 poisoned=0
+ 47:          0          0          0          0          0          0          0    2827862     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     906534          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 2 auto zh
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2827862,906534 poisoned=0
+ 47:          0          0          0          0          0          0          0    2827862     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     906534          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+LOGITS 0 0497218a16eca5ac
+STEP 0 pos=12 id=105538 logit=23.033215 input_rows=13 ms=1047.67
+LOGITS 1 cba420eb76dd33d8
+STEP 1 pos=13 id=59975 logit=23.718618 input_rows=1 ms=282.80
+LOGITS 2 b00e801bf230bf7d
+STEP 2 pos=14 id=100132 logit=26.547123 input_rows=1 ms=295.03
+LOGITS 3 63e5214d35b39e54
+STEP 3 pos=15 id=68990 logit=24.250273 input_rows=1 ms=299.10
+LOGITS 4 cb364bbeb4b9efab
+STEP 4 pos=16 id=1773 logit=23.188524 input_rows=1 ms=297.82
+LOGITS 5 42afac109eff9a35
+STEP 5 pos=17 id=151645 logit=20.983009 input_rows=1 ms=298.33
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=442368 npu_tasks=7260 ms=2520.97
+DMA mode=auto jobs=3630,3630 rows=48 cols=3582 resident=987922432 slots=63
+DEMO_MS 2821.493
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2831492,910164 poisoned=0
+ 47:          0          0          0          0          0          0          0    2831492     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     910164          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 2 auto en
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2831492,910164 poisoned=0
+ 47:          0          0          0          0          0          0          0    2831492     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     910164          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+LOGITS 0 26329b1de6cf62f7
+STEP 0 pos=14 id=785 logit=20.932575 input_rows=15 ms=1222.03
+LOGITS 1 f1d3434e831c792e
+STEP 1 pos=15 id=6722 logit=25.347532 input_rows=1 ms=273.37
+LOGITS 2 2d2906a94e8fe4a8
+STEP 2 pos=16 id=315 logit=29.097626 input_rows=1 ms=297.93
+LOGITS 3 d7b257c7c6424068
+STEP 3 pos=17 id=9625 logit=29.860834 input_rows=1 ms=299.00
+LOGITS 4 bee3a4f885d24f66
+STEP 4 pos=18 id=374 logit=26.872948 input_rows=1 ms=300.46
+LOGITS 5 0c3790c7dc0a4220
+STEP 5 pos=19 id=12095 logit=21.356449 input_rows=1 ms=298.29
+LOGITS 6 4bd5d027198a1050
+STEP 6 pos=20 id=13 logit=25.449429 input_rows=1 ms=297.90
+LOGITS 7 50cdceac54da6bc3
+STEP 7 pos=21 id=151645 logit=20.685198 input_rows=1 ms=300.59
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=540672 npu_tasks=9680 ms=3289.88
+DMA mode=auto jobs=4840,4840 rows=48 cols=4792 resident=987922432 slots=63
+DEMO_MS 3610.878
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2836332,915004 poisoned=0
+ 47:          0          0          0          0          0          0          0    2836332     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     915004          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 2 copy yolo
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2836332,915004 poisoned=0
+ 47:          0          0          0          0          0          0          0    2836332     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     915004          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+HEADS 901a07fd34c35bf2
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+YOLOv3-tiny layers=13 npu_tasks=300 boxes=4 elapsed_ms=1204.85
+DEMO_MS 1211.163
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2836632,915004 poisoned=0
+ 47:          0          0          0          0          0          0          0    2836632     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     915004          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 2 copy zh
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2836632,915004 poisoned=0
+ 47:          0          0          0          0          0          0          0    2836632     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     915004          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+LOGITS 0 0497218a16eca5ac
+STEP 0 pos=12 id=105538 logit=23.033215 input_rows=13 ms=989.69
+LOGITS 1 cba420eb76dd33d8
+STEP 1 pos=13 id=59975 logit=23.718618 input_rows=1 ms=823.33
+LOGITS 2 b00e801bf230bf7d
+STEP 2 pos=14 id=100132 logit=26.547123 input_rows=1 ms=825.14
+LOGITS 3 63e5214d35b39e54
+STEP 3 pos=15 id=68990 logit=24.250273 input_rows=1 ms=824.48
+LOGITS 4 cb364bbeb4b9efab
+STEP 4 pos=16 id=1773 logit=23.188524 input_rows=1 ms=854.53
+LOGITS 5 42afac109eff9a35
+STEP 5 pos=17 id=151645 logit=20.983009 input_rows=1 ms=857.80
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=442368 npu_tasks=3630 ms=5175.12
+DEMO_MS 5202.545
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2840262,915004 poisoned=0
+ 47:          0          0          0          0          0          0          0    2840262     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     915004          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 2 copy en
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2840262,915004 poisoned=0
+ 47:          0          0          0          0          0          0          0    2840262     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     915004          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+LOGITS 0 26329b1de6cf62f7
+STEP 0 pos=14 id=785 logit=20.932575 input_rows=15 ms=1097.23
+LOGITS 1 f1d3434e831c792e
+STEP 1 pos=15 id=6722 logit=25.347532 input_rows=1 ms=857.27
+LOGITS 2 2d2906a94e8fe4a8
+STEP 2 pos=16 id=315 logit=29.097626 input_rows=1 ms=857.13
+LOGITS 3 d7b257c7c6424068
+STEP 3 pos=17 id=9625 logit=29.860834 input_rows=1 ms=856.38
+LOGITS 4 bee3a4f885d24f66
+STEP 4 pos=18 id=374 logit=26.872948 input_rows=1 ms=854.33
+LOGITS 5 0c3790c7dc0a4220
+STEP 5 pos=19 id=12095 logit=21.356449 input_rows=1 ms=856.24
+LOGITS 6 4bd5d027198a1050
+STEP 6 pos=20 id=13 logit=25.449429 input_rows=1 ms=856.78
+LOGITS 7 50cdceac54da6bc3
+STEP 7 pos=21 id=151645 logit=20.685198 input_rows=1 ms=856.27
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=540672 npu_tasks=4840 ms=7091.81
+DEMO_MS 7119.610
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2845102,915004 poisoned=0
+ 47:          0          0          0          0          0          0          0    2845102     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     915004          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 3 auto yolo
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2845102,915004 poisoned=0
+ 47:          0          0          0          0          0          0          0    2845102     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     915004          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+HEADS 901a07fd34c35bf2
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+DMA mode=auto jobs=300,300 rows=259 cols=41 resident=0 slots=1
+YOLOv3-tiny layers=13 npu_tasks=600 boxes=4 elapsed_ms=483.47
+DEMO_MS 486.164
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2845402,915304 poisoned=0
+ 47:          0          0          0          0          0          0          0    2845402     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     915304          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 3 auto zh
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2845402,915304 poisoned=0
+ 47:          0          0          0          0          0          0          0    2845402     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     915304          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+LOGITS 0 0497218a16eca5ac
+STEP 0 pos=12 id=105538 logit=23.033215 input_rows=13 ms=1081.84
+LOGITS 1 cba420eb76dd33d8
+STEP 1 pos=13 id=59975 logit=23.718618 input_rows=1 ms=285.64
+LOGITS 2 b00e801bf230bf7d
+STEP 2 pos=14 id=100132 logit=26.547123 input_rows=1 ms=297.39
+LOGITS 3 63e5214d35b39e54
+STEP 3 pos=15 id=68990 logit=24.250273 input_rows=1 ms=301.97
+LOGITS 4 cb364bbeb4b9efab
+STEP 4 pos=16 id=1773 logit=23.188524 input_rows=1 ms=298.43
+LOGITS 5 42afac109eff9a35
+STEP 5 pos=17 id=151645 logit=20.983009 input_rows=1 ms=299.26
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=442368 npu_tasks=7260 ms=2564.77
+DMA mode=auto jobs=3630,3630 rows=48 cols=3582 resident=987922432 slots=63
+DEMO_MS 2878.022
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2849032,918934 poisoned=0
+ 47:          0          0          0          0          0          0          0    2849032     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     918934          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 3 auto en
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2849032,918934 poisoned=0
+ 47:          0          0          0          0          0          0          0    2849032     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     918934          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+LOGITS 0 26329b1de6cf62f7
+STEP 0 pos=14 id=785 logit=20.932575 input_rows=15 ms=1069.04
+LOGITS 1 f1d3434e831c792e
+STEP 1 pos=15 id=6722 logit=25.347532 input_rows=1 ms=273.82
+LOGITS 2 2d2906a94e8fe4a8
+STEP 2 pos=16 id=315 logit=29.097626 input_rows=1 ms=294.41
+LOGITS 3 d7b257c7c6424068
+STEP 3 pos=17 id=9625 logit=29.860834 input_rows=1 ms=300.08
+LOGITS 4 bee3a4f885d24f66
+STEP 4 pos=18 id=374 logit=26.872948 input_rows=1 ms=295.79
+LOGITS 5 0c3790c7dc0a4220
+STEP 5 pos=19 id=12095 logit=21.356449 input_rows=1 ms=298.93
+LOGITS 6 4bd5d027198a1050
+STEP 6 pos=20 id=13 logit=25.449429 input_rows=1 ms=298.17
+LOGITS 7 50cdceac54da6bc3
+STEP 7 pos=21 id=151645 logit=20.685198 input_rows=1 ms=294.92
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=540672 npu_tasks=9680 ms=3125.46
+DMA mode=auto jobs=4840,4840 rows=48 cols=4792 resident=987922432 slots=63
+DEMO_MS 3426.955
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2853872,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2853872     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 3 copy yolo
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2853872,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2853872     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+HEADS 901a07fd34c35bf2
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+YOLOv3-tiny layers=13 npu_tasks=300 boxes=4 elapsed_ms=1237.01
+DEMO_MS 1241.233
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2854172,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2854172     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 3 copy zh
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2854172,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2854172     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+LOGITS 0 0497218a16eca5ac
+STEP 0 pos=12 id=105538 logit=23.033215 input_rows=13 ms=1061.68
+LOGITS 1 cba420eb76dd33d8
+STEP 1 pos=13 id=59975 logit=23.718618 input_rows=1 ms=856.46
+LOGITS 2 b00e801bf230bf7d
+STEP 2 pos=14 id=100132 logit=26.547123 input_rows=1 ms=856.06
+LOGITS 3 63e5214d35b39e54
+STEP 3 pos=15 id=68990 logit=24.250273 input_rows=1 ms=857.60
+LOGITS 4 cb364bbeb4b9efab
+STEP 4 pos=16 id=1773 logit=23.188524 input_rows=1 ms=857.29
+LOGITS 5 42afac109eff9a35
+STEP 5 pos=17 id=151645 logit=20.983009 input_rows=1 ms=826.38
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=442368 npu_tasks=3630 ms=5315.60
+DEMO_MS 5341.754
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2857802,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2857802     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 3 copy en
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2857802,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2857802     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+LOGITS 0 26329b1de6cf62f7
+STEP 0 pos=14 id=785 logit=20.932575 input_rows=15 ms=1044.07
+LOGITS 1 f1d3434e831c792e
+STEP 1 pos=15 id=6722 logit=25.347532 input_rows=1 ms=855.03
+LOGITS 2 2d2906a94e8fe4a8
+STEP 2 pos=16 id=315 logit=29.097626 input_rows=1 ms=855.53
+LOGITS 3 d7b257c7c6424068
+STEP 3 pos=17 id=9625 logit=29.860834 input_rows=1 ms=856.41
+LOGITS 4 bee3a4f885d24f66
+STEP 4 pos=18 id=374 logit=26.872948 input_rows=1 ms=856.48
+LOGITS 5 0c3790c7dc0a4220
+STEP 5 pos=19 id=12095 logit=21.356449 input_rows=1 ms=856.26
+LOGITS 6 4bd5d027198a1050
+STEP 6 pos=20 id=13 logit=25.449429 input_rows=1 ms=857.44
+LOGITS 7 50cdceac54da6bc3
+STEP 7 pos=21 id=151645 logit=20.685198 input_rows=1 ms=858.64
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=540672 npu_tasks=4840 ms=7040.04
+DEMO_MS 7068.008
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2862642,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2862642     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 3 single yolo
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2862642,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2862642     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+HEADS 901a07fd34c35bf2
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+DMA mode=single jobs=300,0 rows=0 cols=0 resident=0 slots=1
+YOLOv3-tiny layers=13 npu_tasks=300 boxes=4 elapsed_ms=500.80
+DEMO_MS 503.318
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2862942,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2862942     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 3 single zh
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2862942,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2862942     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+LOGITS 0 0497218a16eca5ac
+STEP 0 pos=12 id=105538 logit=23.033215 input_rows=13 ms=1290.16
+LOGITS 1 cba420eb76dd33d8
+STEP 1 pos=13 id=59975 logit=23.718618 input_rows=1 ms=465.03
+LOGITS 2 b00e801bf230bf7d
+STEP 2 pos=14 id=100132 logit=26.547123 input_rows=1 ms=483.03
+LOGITS 3 63e5214d35b39e54
+STEP 3 pos=15 id=68990 logit=24.250273 input_rows=1 ms=483.46
+LOGITS 4 cb364bbeb4b9efab
+STEP 4 pos=16 id=1773 logit=23.188524 input_rows=1 ms=482.65
+LOGITS 5 42afac109eff9a35
+STEP 5 pos=17 id=151645 logit=20.983009 input_rows=1 ms=483.99
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=442368 npu_tasks=3630 ms=3688.57
+DMA mode=single jobs=3630,0 rows=0 cols=0 resident=987922432 slots=63
+DEMO_MS 4001.945
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2866572,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2866572     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+BEGIN 3 single en
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2866572,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2866572     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+LOGITS 0 26329b1de6cf62f7
+STEP 0 pos=14 id=785 logit=20.932575 input_rows=15 ms=1266.42
+LOGITS 1 f1d3434e831c792e
+STEP 1 pos=15 id=6722 logit=25.347532 input_rows=1 ms=465.64
+LOGITS 2 2d2906a94e8fe4a8
+STEP 2 pos=16 id=315 logit=29.097626 input_rows=1 ms=482.83
+LOGITS 3 d7b257c7c6424068
+STEP 3 pos=17 id=9625 logit=29.860834 input_rows=1 ms=482.72
+LOGITS 4 bee3a4f885d24f66
+STEP 4 pos=18 id=374 logit=26.872948 input_rows=1 ms=482.34
+LOGITS 5 0c3790c7dc0a4220
+STEP 5 pos=19 id=12095 logit=21.356449 input_rows=1 ms=480.37
+LOGITS 6 4bd5d027198a1050
+STEP 6 pos=20 id=13 logit=25.449429 input_rows=1 ms=481.42
+LOGITS 7 50cdceac54da6bc3
+STEP 7 pos=21 id=151645 logit=20.685198 input_rows=1 ms=481.82
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=540672 npu_tasks=4840 ms=4623.93
+DMA mode=single jobs=4840,0 rows=0 cols=0 resident=987922432 slots=63
+DEMO_MS 4937.309
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2871412,923774 poisoned=0
+ 47:          0          0          0          0          0          0          0    2871412     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     923774          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+END
+FAST_SUITE_PASS

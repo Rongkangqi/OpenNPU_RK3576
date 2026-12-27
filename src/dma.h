@@ -15,6 +15,8 @@ typedef struct {
 } A1Dma;
 
 int a1_dma_mode(void);
+int a1_quant_dual(const A1Dma *d);
+int a1_quant_run(A1Dma *d,unsigned bits,const struct onpu_tile *tiles,unsigned count);
 int a1_dma_init(A1Dma *d, int dual);
 void a1_dma_close(A1Dma *d);
 int a1_dma_weight(A1Dma *d, const void *data, size_t bytes, uint32_t *offset);

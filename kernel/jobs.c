@@ -28,7 +28,8 @@ static int validate(const struct onpu_run *r, struct layout *s, bool direct)
     if (r->core >= ONPU_CORES || !m || !k || m > 2048 || k > 2048 ||
         n > 2048 || r->irq || r->words || r->elapsed_ns)
         return -EINVAL;
-    if (r->op != ONPU_FP16 && r->core)
+    if (r->op != ONPU_FP16 && r->core &&
+        !(direct && (r->op == ONPU_W8A8 || r->op == ONPU_W4A16)))
         return -EINVAL;
     if (r->op != ONPU_CONV8 && (r->relu || f))
         return -EINVAL;
@@ -166,6 +167,8 @@ static int prepare(struct onpu *n, struct onpu_run *r, const struct layout *s)
         } else {
             r->words = fp16_program(cmd, r->m, r->k, r->n, a.x, a.w, a.y, r->core);
         }
+        if (r->core && r->op != ONPU_FP16)
+            r->words = quant_second_lane(cmd, r->words, r->op == ONPU_W4A16);
         return 0;
     }
     for (i = 0; i < BUF_COUNT; i++) {

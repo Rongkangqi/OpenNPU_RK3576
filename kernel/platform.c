@@ -222,12 +222,16 @@ static long onpu_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
             return -EFAULT;
         return onpu_direct_run(ctx, &req, cmd == ONPU_I8_MM ? ONPU_W8A8 : ONPU_W4A16);
     }
-    if (cmd == ONPU_DIRECT) {
+    if (cmd == ONPU_DIRECT || cmd == ONPU_I8_PAIR || cmd == ONPU_W4_PAIR) {
         struct onpu_direct req;
 
         if (copy_from_user(&req, p, sizeof(req)))
             return -EFAULT;
-        return onpu_direct_run(ctx, &req, ONPU_FP16);
+        if (cmd == ONPU_DIRECT)
+            return onpu_direct_run(ctx, &req, ONPU_FP16);
+        if (req.count != 2)
+            return -EINVAL;
+        return onpu_direct_run(ctx, &req, cmd == ONPU_I8_PAIR ? ONPU_W8A8 : ONPU_W4A16);
     }
     if (cmd == ONPU_PAIR) {
         if (copy_from_user(&pair, p, sizeof(pair)))

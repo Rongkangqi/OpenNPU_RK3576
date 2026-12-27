@@ -30,7 +30,7 @@ def main():
         return subprocess.check_output(adb+["shell", command], encoding="ascii").strip()
 
     if args.open:
-        programs = ["a1-open", "compute-open", "open-abi", "open-pair", "open-dma", "open-import", "a1-graph"]
+        programs = ["a1-open", "compute-open", "open-abi", "open-pair", "open-dma", "open-import", "open-quant", "a1-graph"]
         extra = ["liba1-open.so", "opennpu_rk3576.ko"]
         script = "open-run.sh"
         dt = "/sys/bus/platform/devices/27700000.npu"
@@ -41,11 +41,12 @@ def main():
         dt = "/sys/class/drm/card1/device"
     files = [root/"bin"/name for name in programs+extra] + [root/"tests"/script]
     if args.open:
-        files.extend(root/"tests"/name for name in ("pair-run.sh", "fast-run.sh", "extended-run.sh", "people-run.sh"))
+        files.extend(root/"tests"/name for name in ("pair-run.sh", "fast-run.sh", "extended-run.sh", "people-run.sh",
+                                                        "next-run.sh", "vision-run.sh"))
     if args.models:
         files += [args.models/name for name in ("yolo.weights", "dog.rgb", "qwen.bin", "zh.txt", "prompt.txt")]
         if args.open:
-            files.extend(args.models/name for name in ("q4.bin","bus.rgb","zidane.rgb")
+            files.extend(args.models/name for name in ("q4.bin", "bus.rgb", "zidane.rgb", "people.yuyv")
                          if (args.models/name).is_file())
     for f in files:
         if not f.is_file():
@@ -75,6 +76,7 @@ def main():
         print("./a1-open probe")
         print("./open-dma")
         print("./open-import")
+        print("./open-quant")
         print("./a1-open gqa")
         print("A1_TRACE=1 ./a1-open split")
         print("sh pair-run.sh")

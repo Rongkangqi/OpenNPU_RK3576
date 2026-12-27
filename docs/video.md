@@ -2,6 +2,8 @@
 
 [平台驱动](../kernel/platform.c) · [任务校验](../kernel/jobs.c) · [摄像头](../src/camera.c) · [INT8 卷积](../src/yolo8.h) · [实测](../tests/extended.log)
 
+**版本说明**　下文记录第十四、十五阶段。当前 camera 命令默认宽度 160，等比例补边，阈值 0.35。按[第二十二阶段教程](vision.md)复测。复现下文旧几何和量化单核行为时显式设置 A1_STRETCH=1、A1_Q_SINGLE=1 和 A1_SIDE。
+
 ## 一、先跑通相机
 
 实测平台为 DshanPi A1、Linux 6.1.75、关闭 RKNPU 的[自编译内核](firmware.md)。按[驱动手册](kernel-lab.md)编译新模块和程序。装有之前定制内核的板卡只需一次正常重启，重新部署模块和程序。不要在线解绑原厂驱动。工具默认把文件传到 /tmp，掉电后需重新传输。
@@ -24,7 +26,7 @@ A1_YOLO8=1 A1_SIDE=160 ./a1-open camera yolo.weights /dev/video11 30
 ./a1-open camera yolo.weights /dev/video11 24
 ```
 
-本板 /dev/video0 属于 RK628 HDMI 接收链，实测 USB 摄像头在 /dev/video11。程序目前只接受单平面、紧密排列的 640×480 YUYV，设备须支持 V4L2_MEMORY_DMABUF。最后一个参数是处理的帧数。A1_SIDE 必须是 128 至 416 之间的 32 的倍数，默认 416。输出为逐帧 BOX 和耗时，未内置预览窗口或视频编码。运行会访问摄像头，结束时停止采集。
+本板 /dev/video0 属于 RK628 HDMI 接收链，实测 USB 摄像头在 /dev/video11。程序目前只接受单平面、紧密排列的 640×480 YUYV，设备须支持 V4L2_MEMORY_DMABUF。最后一个参数是处理的帧数。A1_SIDE 必须是 128 至 416 之间的 32 的倍数，当时默认 416。输出为逐帧 BOX 和耗时，未内置预览窗口或视频编码。运行会访问摄像头，结束时停止采集。
 
 | 板上记录 | 网络输入 | 处理帧数 | 吞吐量 |
 |---|---:|---:|---:|

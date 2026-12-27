@@ -29,9 +29,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "OpenNPU pair tests build failed" }
     & $compiler @flags tests/open-dma.c -o bin/open-dma
     if ($LASTEXITCODE -ne 0) { throw "OpenNPU DMA tests build failed" }
+    & $compiler @flags tests/open-quant.c src/dma.c src/open.c -DA1_OPEN -o bin/open-quant
+    if ($LASTEXITCODE -ne 0) { throw "Dual quantization tests failed to build" }
     & $compiler @flags tests/open-import.c src/dma.c src/open.c -DA1_OPEN -o bin/open-import
     if ($LASTEXITCODE -ne 0) { throw "DMA-BUF test compilation failed" }
     & $compiler @flags -DA1_OPEN @independent src/runner.c -lm -pthread -o bin/a1-graph
     if ($LASTEXITCODE -ne 0) { throw "Graph runner compilation failed" }
-    Get-FileHash bin/a1-graph,bin/open-import,bin/a1,bin/liba1.so,bin/compute,bin/inspect,bin/a1-open,bin/liba1-open.so,bin/compute-open,bin/open-abi,bin/open-pair,bin/open-dma -Algorithm SHA256
+    Get-FileHash bin/open-quant,bin/a1-graph,bin/open-import,bin/a1,bin/liba1.so,bin/compute,bin/inspect,bin/a1-open,bin/liba1-open.so,bin/compute-open,bin/open-abi,bin/open-pair,bin/open-dma -Algorithm SHA256
 } finally { Pop-Location }

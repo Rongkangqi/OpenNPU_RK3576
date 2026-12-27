@@ -100,6 +100,9 @@ static float scale_for(const float *p,unsigned count,unsigned step,int bound){
     }
     return max==0?1:max/bound;
 }
+#ifdef A1_OPEN
+#include "quant_dma.h"
+#endif
 int a1_qmm(unsigned m,unsigned k,unsigned n,int bits,const float *x,const float *w,float *y){
     if(!x||!w||!y||!m||!k||!n||m>2048||k>2048||n>2048||(bits!=4 && bits!=8))return -1;
     unsigned K=(k+63)&~63u,N=n<64?64:(n+31)&~31u;
@@ -114,6 +117,14 @@ int a1_qmm(unsigned m,unsigned k,unsigned n,int bits,const float *x,const float 
         scales[j]=s;
         for(unsigned z=0;z<k;z++)q[z*N+j]=(int8_t)roundf(w[z*n+j]/s);
     }
+#ifdef A1_OPEN
+    int mode=a1_dma_mode();
+    if(mode<0)goto done;
+    if(mode){
+        rc=mapped_qmm(m,k,n,K,N,bits,x,q,scales,y,mode);
+        goto done;
+    }
+#endif
     for(unsigned i=0;i<m;i++){
         const float *a=x+i*k;
         if(bits==8){

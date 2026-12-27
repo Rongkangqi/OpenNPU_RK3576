@@ -1,0 +1,146 @@
+vendor_driver=absent card1=absent
+6.1.75 aarch64
+# CONFIG_ROCKCHIP_RKNPU is not set
+[   12.041199] opennpu-rk3576 27700000.npu: Adding to iommu group 0
+[   12.042503] opennpu-rk3576 27700000.npu: 6 clocks, rate=198000000 supply=750000uV, IOMMU DMA32
+[   12.042527] opennpu-rk3576 27700000.npu: core0 hw=0x46495247 IRQ=47
+[   12.042534] opennpu-rk3576 27700000.npu: core1 hw=0x46495247 IRQ=48
+[   12.042839] opennpu-rk3576 27700000.npu: OpenNPU ABI 1 ready
+../../../bus/platform/drivers/opennpu-rk3576
+bc1aa8ec7ee3222aa4daaaf7daa9c1c8ae8ade970cff8fc4683c3aa1b833170e  opennpu_rk3576.ko
+22584fc144de212c9b48adfdf5ba568a813d114741ac4419b11deb7265d40dd0  a1-open
+919d8547874e028b44a46f34634f85e96b310cf2dceeae9a9621afefbbf65d91  liba1-open.so
+fd01ff51d948471bab09ef87606dbe1292d433cd74c90a922c008d13da99d724  compute-open
+6ae6dca73bc8a84e66aabd48fbd1cd6425be1d6daa03b00fbb7759f313ce34dc  open-abi
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2783076,897035 poisoned=0
+ 47:          0          0          0          0          0          0          0    2783076     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897035          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+invalid requests=16 completed_delta=0 PASS
+processes=4 jobs=128 checked=8192 PASS
+RUN smoke
+open op=1 core=0 words=122 irq=0x100 elapsed_ns=59500
+GEMM 64x64x64 checked=4096 max_abs=0 first=-5.98438 PASS
+RUN test
+open op=1 core=0 words=122 irq=0x200 elapsed_ns=147000
+open op=1 core=0 words=122 irq=0x100 elapsed_ns=605375
+open op=1 core=0 words=122 irq=0x200 elapsed_ns=198917
+open op=1 core=0 words=122 irq=0x100 elapsed_ns=576625
+open op=1 core=0 words=122 irq=0x200 elapsed_ns=174417
+GEMM 64x64x64 checked=4096 max_abs=0 first=-1.39062 PASS
+GEMM 1x768x768 checked=768 max_abs=0 first=-20.2812 PASS
+GEMM 13x37x19 checked=247 max_abs=0 first=-3.09375 PASS
+GEMM 173x768x80 checked=13840 max_abs=0 first=-6.125 PASS
+RUN int8
+open op=2 core=0 words=143 irq=0x100 elapsed_ns=98875
+open op=2 core=0 words=143 irq=0x200 elapsed_ns=147875
+open op=2 core=0 words=143 irq=0x100 elapsed_ns=364583
+open op=2 core=0 words=143 irq=0x200 elapsed_ns=172083
+open op=2 core=0 words=143 irq=0x100 elapsed_ns=145250
+open op=2 core=0 words=143 irq=0x200 elapsed_ns=143792
+open op=2 core=0 words=143 irq=0x100 elapsed_ns=142334
+W8A8 1x64x64 bytes=4096 errors=0 PASS
+W8A8 1x128x96 bytes=12288 errors=0 PASS
+W8A8 1x768x768 bytes=589824 errors=0 PASS
+W8 scaled 4x95x37 max_vs_quant_cpu=1.8698932e-07 rel_L2_vs_float=0.00482182 PASS
+RUN int4
+open op=3 core=0 words=127 irq=0x200 elapsed_ns=180542
+open op=3 core=0 words=127 irq=0x100 elapsed_ns=150500
+open op=3 core=0 words=127 irq=0x200 elapsed_ns=265416
+open op=3 core=0 words=127 irq=0x100 elapsed_ns=92458
+open op=3 core=0 words=127 irq=0x200 elapsed_ns=70583
+open op=3 core=0 words=127 irq=0x100 elapsed_ns=72041
+open op=3 core=0 words=127 irq=0x200 elapsed_ns=73500
+W4A16 1x64x64 bytes=2048 errors=0 PASS
+W4A16 1x128x96 bytes=6144 errors=0 PASS
+W4A16 1x768x768 bytes=294912 errors=0 PASS
+W4 scaled 4x95x37 max_vs_quant_cpu=1.7953937e-07 rel_L2_vs_float=0.0761839 PASS
+RUN tensor
+open op=1 core=0 words=122 irq=0x100 elapsed_ns=112875
+open op=2 core=0 words=143 irq=0x200 elapsed_ns=22750
+open op=2 core=0 words=143 irq=0x100 elapsed_ns=31792
+open op=3 core=0 words=127 irq=0x200 elapsed_ns=27125
+open op=3 core=0 words=127 irq=0x100 elapsed_ns=13416
+backend=CPU 2x3 @ transpose(2x3) max_abs=0 PASS
+backend=FP16 2x3 @ transpose(2x3) max_abs=0 PASS
+backend=W8A8 2x3 @ transpose(2x3) max_abs=0.00787401 PASS
+backend=W4A16 2x3 @ transpose(2x3) max_abs=0 PASS
+views, copy, reshape, broadcast, unary, shape and alias guards PASS
+RUN spatial
+open op=4 core=0 words=143 irq=0x200 elapsed_ns=179083
+open op=4 core=0 words=143 irq=0x100 elapsed_ns=156625
+open op=4 core=0 words=143 irq=0x200 elapsed_ns=163917
+open op=5 core=0 words=35 irq=0x400 elapsed_ns=153708
+open op=4 core=0 words=143 irq=0x100 elapsed_ns=174708
+open op=4 core=0 words=143 irq=0x200 elapsed_ns=175875
+open op=4 core=0 words=143 irq=0x100 elapsed_ns=90709
+open op=5 core=0 words=35 irq=0x800 elapsed_ns=90417
+open op=4 core=0 words=143 irq=0x200 elapsed_ns=98291
+open op=4 core=0 words=143 irq=0x100 elapsed_ns=98000
+open op=4 core=0 words=143 irq=0x200 elapsed_ns=97125
+open op=5 core=0 words=35 irq=0x400 elapsed_ns=93334
+conv3x3 8x8x32 -> 32 relu=0 mismatches=0
+conv3x3 8x8x32 -> 32 relu=1 mismatches=0
+DPU ReLU negatives=569 PPU MaxPool checked=512 errors=0 PASS
+conv3x3 12x16x3 -> 17 relu=0 mismatches=0
+conv3x3 12x16x3 -> 17 relu=1 mismatches=0
+DPU ReLU negatives=1446 PPU MaxPool checked=816 errors=0 PASS
+conv1x1 16x12x35 -> 47 relu=0 mismatches=0
+conv1x1 16x12x35 -> 47 relu=1 mismatches=0
+DPU ReLU negatives=3670 PPU MaxPool checked=2256 errors=0 PASS
+RUN digits
+CNN synthetic 7-segment digits: 100/100 PASS
+RUN lm
+prompt [npu] -> computes a matrix product .
+prompt [cpu] -> checks the result .
+prompt [camera] -> sees a bright digit .
+prompt [filter] -> removes the noise .
+Tiny causal LM training sequences: 4/4 PASS
+RUN fir
+FIR 2 filters x 256 samples: max_abs=0 PASS
+RUN dual
+core=0 cold PASS
+core=1 cold PASS
+10 calls core0 recreate_ms=15.004 cached_ms=3.107
+async pairs=100 shape=16x512x256 checked=819200 elapsed_ms=122.201 PASS
+cycle, truncated constant, shape, invalid backend/core PASS
+residual backend=0 core=0 checked=768 max_abs=1.8804888e-09 PASS
+residual backend=1 core=0 checked=768 max_abs=1.8804888e-09 PASS
+residual backend=1 core=1 checked=768 max_abs=1.8804888e-09 PASS
+residual backend=2 core=0 checked=768 max_abs=1.8804888e-09 PASS
+residual backend=3 core=0 checked=768 max_abs=1.8804888e-09 PASS
+FIR backend=0 blocks=32 checked=4096 time_ms=0.3293 PASS
+FIR backend=1 blocks=32 checked=4096 time_ms=9.2531 PASS
+dccea06f59b781ec1234ddf8d1e94b9519a97f4245748a7d4db75d5b7080a42c  yolo.weights
+4fdfc04a9c6b80503667883244e3ba8fe88c30376bbea62f9b7a685a78ffc2f6  dog.rgb
+9747371c2b045308f9915d86cb079a3ec9cb30904544894b77dfee1007ae3db3  qwen.bin
+BOX 16 0.7810358 0.1596746 0.3825417 0.4990945 0.8947947
+BOX 7 0.6479356 0.6901692 0.1621085 0.8201953 0.2805586
+BOX 2 0.6455759 0.6061076 0.1406244 0.8918575 0.2980231
+BOX 1 0.2864278 0.2972967 0.3430476 0.7269096 0.7696451
+YOLOv3-tiny layers=13 npu_tasks=300 boxes=4 elapsed_ms=1260.81
+RUN qwen-zh
+PROMPT 151644 872 198 105538 59975 100132 101314 11319 151645 198 151644 77091 198
+STEP 0 pos=12 id=105538 logit=23.033215 input_rows=13 ms=1047.63
+STEP 1 pos=13 id=59975 logit=23.718618 input_rows=1 ms=824.00
+STEP 2 pos=14 id=100132 logit=26.547123 input_rows=1 ms=821.00
+STEP 3 pos=15 id=68990 logit=24.250273 input_rows=1 ms=821.94
+STEP 4 pos=16 id=1773 logit=23.188524 input_rows=1 ms=846.74
+STEP 5 pos=17 id=151645 logit=20.983009 input_rows=1 ms=853.43
+Qwen2.5-0.5B layers=24 generated=6 cached=18 kv_bytes=442368 npu_tasks=3630 ms=5214.90
+RUN qwen-en
+PROMPT 151644 872 198 3838 374 279 6722 315 9625 30 151645 198 151644 77091 198
+STEP 0 pos=14 id=785 logit=20.932575 input_rows=15 ms=1113.14
+STEP 1 pos=15 id=6722 logit=25.347532 input_rows=1 ms=839.75
+STEP 2 pos=16 id=315 logit=29.097626 input_rows=1 ms=854.25
+STEP 3 pos=17 id=9625 logit=29.860834 input_rows=1 ms=853.17
+STEP 4 pos=18 id=374 logit=26.872948 input_rows=1 ms=853.98
+STEP 5 pos=19 id=12095 logit=21.356449 input_rows=1 ms=854.08
+STEP 6 pos=20 id=13 logit=25.449429 input_rows=1 ms=854.12
+STEP 7 pos=21 id=151645 logit=20.685198 input_rows=1 ms=853.20
+Qwen2.5-0.5B layers=24 generated=8 cached=22 kv_bytes=540672 npu_tasks=4840 ms=7075.93
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=2792220,897203 poisoned=0
+ 47:          0          0          0          0          0          0          0    2792220     GICv2 279 Level     27702000.iommu, opennpu0
+ 48:     897203          0          0          0          0          0          0          0     GICv2 280 Level     27702000.iommu, opennpu1
+tainted=4096
+OPEN_SUITE_PASS

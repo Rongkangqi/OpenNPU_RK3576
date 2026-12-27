@@ -2,6 +2,12 @@
 
 在百问网 DshanPi A1 上学习如何直接驱动 RK3576 NPU。从第一笔矩阵乘法开始，拆开 122 个命令字，再读量化、卷积、双核调度、YOLO 检测和 Qwen 增量推理。可直接运行命令行实验，也能用 C 接口写自己的应用。
 
+**第二十至二十二阶段已在 DshanPi A1 上完成真机测试。** 首次使用建议从 [ONNX 中文教程](docs/onnx.md) 的七段数字模型开始。板端需加载本次更新的独立驱动。主机可直接运行 `python tests/next-check.py` 复核[量化](tests/next.log)、[模型](tests/onnx-board.log)、[实时采集](tests/vision.log)和[回放](tests/replay.log)记录。
+
+- [ONNX 导入](docs/onnx.md) · 支持二维静态图独立编译，或用 Python 执行混合图，把 Conv2D、Gemm 和 MatMul 的矩阵计算交给 NPU。5 个模型 × 3 种精度与 ONNX Runtime CPU 对照通过。
+- [INT8 和 INT4 双核](docs/quant-dual.md) · Qwen 中文、英文分别为 1.162×、1.167×。INT8 YOLO 在[20 轮单独测试](tests/yolo20.log)中为 1.052×，在三轮混合测试中为 0.959×。
+- [USB 实时检测](docs/vision.md) · 新默认值为 160×128 等比例输入，置信度 0.35。实拍中位数从 16.806 提升至 17.402 FPS。两张公开样图生成的 12 帧回放中，160 宽度行人 F1 从 0.217 提升至 0.338。优先检出行人可尝试 `A1_SIDE=416 A1_STRETCH=1`。
+
 **第十四至十九阶段已在 DshanPi A1 上实测。** 新增 USB 摄像头 DMA-BUF 输入、13 层 INT8 YOLO、分组 INT4 Qwen、双核 GQA 和 Python 静态图编译器。运行 `python tests/extended-check.py` 复核[板测日志](tests/extended.log)。
 
 - [摄像头与 INT8 检测](docs/video.md) · 160×160 双核 FP16 输入实测 15.27～16.57 帧/秒。公开公交车照片检出 3 人和 1 辆公交车。
@@ -52,12 +58,15 @@
 | 第十七阶段 | [双核注意力、Softmax 和 KV Cache](docs/language.md) · [实现](src/gqa.h) | [分段及全序列](tests/extended.log) |
 | 第十八阶段 | [静态计算图编译与优化](docs/compiler.md) · [执行器](src/runner.c) | [编译与对拍](tests/python-api.log) |
 | 第十九阶段 | [Python API](python/opennpu/) · [使用手册](docs/compiler.md) | [真机测试程序](tests/python-api.py) |
+| 第二十阶段 | [ONNX 独立编译和混合推理](docs/onnx.md) | [15 组板测](tests/onnx-board.log) |
+| 第二十一阶段 | [INT8、INT4 双核调度](docs/quant-dual.md) | [矩阵和模型](tests/next.log) |
+| 第二十二阶段 | [相机速度和精度](docs/vision.md) | [600 帧实拍](tests/vision.log) · [可重复回放](tests/replay.log) |
 
 先在板上运行 `A1_DUMP=1 A1_TRACE=1 ./a1 smoke` 查看提交前的命令字。在电脑上运行 `python tools/commands.py --archive` 复核 732 个命令字和中文表格。表中“待”表示位义尚未独立证实。
 
 ## 独立内核驱动实验
 
-先阅读[实验手册](docs/kernel-lab.md)。出厂系统把原驱动编进内核，**请勿在线解绑 RKNPU**，实测会引发内核异常。可通过串口让本次启动跳过 rknpu_init，正常重启即可恢复。已安装独立内核的板卡无需再设置临时启动参数。当前教学模块支持双核 FP16 并行，其他算子串行执行。已支持张量映射与只读输入 DMA-BUF 导入，尚未实现 DVFS 和休眠恢复。
+先阅读[实验手册](docs/kernel-lab.md)。出厂系统把原驱动编进内核，**请勿在线解绑 RKNPU**，实测会引发内核异常。可通过串口让本次启动跳过 rknpu_init，正常重启即可恢复。已安装独立内核的板卡无需再设置临时启动参数。当前教学模块支持 FP16、W8A8 和 W4A16 矩阵双核并行。已支持张量映射与只读输入 DMA-BUF 导入，尚未实现 DVFS 和休眠恢复。
 
 无需开发板即可在仓库根目录复核真机存档。
 

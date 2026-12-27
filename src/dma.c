@@ -18,6 +18,23 @@ int a1_dma_mode(void){
     return -1;
 }
 
+// A1_Q_SINGLE isolates quantized scheduling without changing GQA or FP16.
+int a1_quant_dual(const A1Dma *d){
+    const char *v=getenv("A1_Q_SINGLE");
+    return d->dual&&(!v||!strcmp(v,"0"));
+}
+int a1_quant_run(A1Dma *d,unsigned bits,const struct onpu_tile *t,unsigned count){
+    if((bits!=4&&bits!=8)||!count||count>2)return -1;
+    int rc;
+    if(count==2){
+        struct onpu_direct req={.count=2,.tile={t[0],t[1]}};
+        rc=ioctl(d->fd,bits==4?ONPU_W4_PAIR:ONPU_I8_PAIR,&req);
+    }else rc=ioctl(d->fd,bits==4?ONPU_W4_MM:ONPU_I8_MM,t);
+    if(rc){perror("quant submit");return -1;}
+    d->jobs[0]++;d->jobs[1]+=count-1;
+    return 0;
+}
+
 static int grow(A1Dma *d){
     if(d->slots==ONPU_SLOTS){errno=ENOSPC;return -1;}
     void *mem=mmap(NULL,ONPU_STRIDE,PROT_READ|PROT_WRITE,MAP_SHARED,

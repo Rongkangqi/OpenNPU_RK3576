@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: MIT
 # Run alone on a quiet board. Camera use is explicit. Do not archive live boxes.
 set -eu
-export A1_MODE=auto
+# Reproduce the stage 14-19 task counters on newer dual-quant builds.
+export A1_MODE=auto A1_Q_SINGLE=1 A1_STRETCH=1
+unset A1_CONF
 unset A1_PROOF A1_TRACE A1_GQA A1_SIDE A1_YOLO8
 test "$(basename "$(readlink /sys/bus/platform/devices/27700000.npu/driver)")" = opennpu-rk3576
 zcat /proc/config.gz | grep -x '# CONFIG_ROCKCHIP_RKNPU is not set'

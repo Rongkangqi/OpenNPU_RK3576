@@ -132,6 +132,33 @@ static inline unsigned pool_program(u64 *cmd,struct a1_addrs b,unsigned h,unsign
     return q;
 }
 
+// Apply the same core-1 SRAM partition as FP16 to the quantized programs.
+// W4 already contains the five 0x28xx writes; INT8 needs them inserted.
+// At most 148 words are used in the 4 KiB kernel-owned command page.
+static inline unsigned quant_second_lane(u64 *cmd, unsigned count, int w4){
+    for(unsigned i=0;i<count;i++){
+        unsigned reg=(uint16_t)cmd[i];
+        u32 val=cmd[i]>>16;
+        switch(reg){
+        case 0x1018:val=0x4000040b;break;
+        case 0x1038:val=0x10e;break;
+        case 0x103c:val|=0x1c00;break;
+        case 0x1040:val=0x2c001c00;break;
+        case 0x118c:
+            if(!w4){
+                for(unsigned p=count;p>i+1;p--)cmd[p+4]=cmd[p-1];
+                for(unsigned j=0;j<5;j++)cmd[i+1+j]=wr(0x401,0x2810+4*j,0);
+                count+=5;
+            }
+            break;
+        case 0x2818:val=0x1c000000;break;
+        case 0x2820:val=0x38;break;
+        }
+        cmd[i]=wr(cmd[i]>>48,reg,val);
+    }
+    return count;
+}
+
 // Core 1 gets a disjoint window. This does not change the core-0 122-word template.
 static inline unsigned fp16_program(u64 *out,unsigned rows,unsigned k,unsigned n,
                                     u32 x,u32 w,u32 y,unsigned core){

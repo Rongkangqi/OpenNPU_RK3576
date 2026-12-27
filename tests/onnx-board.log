@@ -1,0 +1,29 @@
+a6760dbb66daabb188cc63bdf467ee71200da071ee6708e4fc0193f8cab92075  a1-graph
+bc1aa8ec7ee3222aa4daaaf7daa9c1c8ae8ade970cff8fc4683c3aa1b833170e  opennpu_rk3576.ko
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=1066649,361613 poisoned=0
+ONNX 1.17.0 ORT 1.19.2
+MODEL digits 2c922edb73225cf3d483fecd2cc31774686855ef9fa39beffbcd7a42bbbe93a0
+RESULT digits fp16 calls=3 elements=1000 rel=0.00020391 max=0.00682926
+DIGITS fp16 100
+RESULT digits int8 calls=3 elements=1000 rel=0.00482954 max=0.13127995
+DIGITS int8 100
+RESULT digits int4 calls=3 elements=1000 rel=0.05525771 max=1.48642588
+DIGITS int4 100
+MODEL mlp 5ce75cc0dde4299f20fab6189f5a94f5f6567ac4694959a4d9e8df95250255f5
+RESULT mlp fp16 calls=1 elements=1024 rel=0.00024187 max=0.00001524
+RESULT mlp int8 calls=1 elements=1024 rel=0.00807979 max=0.00065617
+RESULT mlp int4 calls=1 elements=1024 rel=0.11513732 max=0.01561220
+MODEL cnn 98400c9ca7418c354c03e8b90b8d0ff73a7301bb7048e0f6f3b6674642aa45ed
+RESULT cnn fp16 calls=3 elements=256 rel=0.00000000 max=0.00000000
+RESULT cnn int8 calls=3 elements=256 rel=0.00337935 max=0.00153789
+RESULT cnn int4 calls=3 elements=256 rel=0.00000005 max=0.00000003
+MODEL batch 760d7d5d449681e946135d0bb332a41e3dfc5b2b341a064751d6155ebd802f34
+RESULT batch fp16 calls=2 elements=1536 rel=0.00000000 max=0.00000000
+RESULT batch int8 calls=2 elements=1536 rel=0.00000000 max=0.00000000
+RESULT batch int4 calls=2 elements=1536 rel=0.00000005 max=0.00000006
+MODEL wide 0a37349b2d52e6923d3a37e0d8246764e4f6453995e72b2fe946581dca1ae464
+RESULT wide fp16 calls=2 elements=645 rel=0.00000000 max=0.00000000
+RESULT wide int8 calls=2 elements=645 rel=0.00000000 max=0.00000000
+RESULT wide int4 calls=2 elements=645 rel=0.00000006 max=0.00000048
+ONNX_BOARD_PASS
+OpenNPU abi=1 cores=2 hw=0x46495247,0x46495247 completed=1068610,363562 poisoned=0

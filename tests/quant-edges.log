@@ -1,0 +1,7 @@
+int8 300x64x2016 checked 604800 max_abs 0.0
+int8 257x67x2048 checked 526336 max_abs 0.0
+int8 11x1537x1055 checked 11605 max_abs 0.0
+int8 19x129x95 checked 1805 max_abs 0.0
+int4 5x195x159 checked 795 max_abs 1.9073486328125e-06
+int4 3x2048x2048 checked 6144 max_abs 7.62939453125e-06
+QUANT_EDGES_PASS

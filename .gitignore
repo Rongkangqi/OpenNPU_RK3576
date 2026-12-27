@@ -17,3 +17,6 @@ zidane.jpg
 /python/build/
 tokenizer.json
 dog.jpg
+*.yuyv
+*.npz
+*.onnx

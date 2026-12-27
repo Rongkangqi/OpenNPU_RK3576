@@ -2,6 +2,8 @@
 
 [模型准备](qwen.md) · [量化器](../tools/q4.py) · [W4A16 投影](../src/w4.h) · [双核 GQA](../src/gqa.h) · [板测](../tests/extended.log)
 
+**版本说明**　下文记录第十六、十七阶段。第二十一阶段开始，W4 默认开启[双核分组调度](quant-dual.md)。设置 A1_Q_SINGLE=1 可复现原来的量化单核路径。
+
 ## 一、先跑四条命令
 
 主机先按第九阶段得到 qwen.bin、zh.txt 和 prompt.txt，再用 NumPy 转换。转换工具只接受本项目的 Qwen2.5-0.5B-Instruct 固定布局。输出文件必须是新路径。

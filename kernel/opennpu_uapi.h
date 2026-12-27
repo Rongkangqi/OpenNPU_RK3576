@@ -56,6 +56,9 @@ struct onpu_import { __s32 fd; __u32 slot; };
 #define ONPU_IMPORT _IOW('N', 0x34, struct onpu_import)
 #define ONPU_I8_MM  _IOW('N', 0x35, struct onpu_tile)
 #define ONPU_W4_MM  _IOW('N', 0x36, struct onpu_tile)
+/* Two quantized tiles ordered by core, validated together before either kick. */
+#define ONPU_I8_PAIR _IOW('N', 0x37, struct onpu_direct)
+#define ONPU_W4_PAIR _IOW('N', 0x38, struct onpu_direct)
 #define ONPU_DIRECT _IOW('N', 0x33, struct onpu_direct)
 #define ONPU_PAIR _IOWR('N', 0x32, struct onpu_pair)
 #define ONPU_INFO _IOR('N', 0x30, struct onpu_info)

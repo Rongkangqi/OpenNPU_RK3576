@@ -7,7 +7,7 @@ OPEN = src/dma.c $(subst src/bsp.c,src/open.c,$(LIBSRC))
 
 .PHONY: all open
 all: bin/a1 bin/liba1.so bin/compute bin/inspect open
-open: bin/a1-open bin/liba1-open.so bin/compute-open bin/open-abi bin/open-pair bin/open-dma bin/open-import bin/a1-graph
+open: bin/a1-open bin/liba1-open.so bin/compute-open bin/open-abi bin/open-pair bin/open-dma bin/open-import bin/open-quant bin/a1-graph
 
 bin:
 	mkdir -p bin
@@ -38,6 +38,9 @@ bin/open-pair: tests/open-pair.c kernel/opennpu_uapi.h | bin
 
 bin/open-dma: tests/open-dma.c kernel/opennpu_uapi.h | bin
 	$(CC) $(CFLAGS) $< -o $@
+bin/open-quant: tests/open-quant.c src/dma.c src/open.c $(HEADERS) | bin
+	$(CC) $(CFLAGS) -DA1_OPEN -Isrc tests/open-quant.c src/dma.c src/open.c -o $@
+
 bin/open-import: tests/open-import.c src/dma.c src/open.c $(HEADERS) | bin
 	$(CC) $(CFLAGS) -DA1_OPEN -Isrc tests/open-import.c src/dma.c src/open.c -o $@
 
